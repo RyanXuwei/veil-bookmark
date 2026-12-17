@@ -1,5 +1,5 @@
 import {
-  CurrentFolderBar,
+  TopFolderButton,
   FolderPlusIcon,
   FolderTree,
   folderNames,
@@ -30,7 +30,6 @@ import {
   getActionMode,
   setActionMode,
   sidePanelSupported,
-  type ActionMode,
 } from "./side-panel";
 import { Disclaimer } from "./disclaimer";
 import { RecoverForm, RecoveryKeyModal, RecoverySection } from "./recovery";
@@ -188,7 +187,6 @@ function App() {
   const [ack, setAck] = useState(false);
   const [recoveryShown, setRecoveryShown] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [actionMode, setMode] = useState<ActionMode>("popup");
   const [theme, setTheme] = useState<Theme>(themePref());
   const tabsGranted = useRef(false);
   useEffect(() => {
@@ -200,7 +198,6 @@ function App() {
   useEffect(() => {
     if (isPopup && globalThis.chrome?.storage)
       void getActionMode().then((mode) => {
-        setMode(mode);
         // The icon opened this popup although the side panel is the chosen
         // mode (Chrome reset the popup): line Chrome up again so the next
         // click opens the panel. Incognito windows always use the popup.
@@ -217,10 +214,23 @@ function App() {
       .open({ windowId })
       // Choosing the side panel here also makes it what the icon opens, so
       // the next click toggles the panel instead of showing this popup on top
-      // of it (switch back under 同步與備份).
+      // of it (the panel's own button switches back).
       .then(() => setActionMode("panel"))
       .then(() => window.close())
       .catch(() => setError("無法開啟側邊欄，請更新 Chrome 後重試"));
+  }
+  /** Side panel → popup: the icon opens the popup again from now on. */
+  async function backToPopup() {
+    try {
+      await setActionMode("popup");
+      // Line Chrome up now rather than waiting for the service worker, so
+      // the popup exists before openPopup() asks for it.
+      await applyActionMode();
+      await chrome.action.openPopup().catch(() => {});
+    } catch {
+      return setError("設定儲存失敗，請重試");
+    }
+    window.close();
   }
   useEffect(() => {
     if (isPopup && !isPanel)
@@ -746,22 +756,26 @@ function App() {
               ? t("無痕視窗 · 加密保護")
               : t("一般視窗 · 加密保護")}
           </span>
-          {isPopup &&
-            !isPanel &&
-            !status?.incognito &&
-            sidePanelSupported() && (
-              <button
-                className="sidePanelButton"
-                title={t("在側邊欄開啟")}
-                aria-label={t("在側邊欄開啟")}
-                onClick={openSidePanel}
-              >
+          {isPopup && !status?.incognito && sidePanelSupported() && (
+            <button
+              className="sidePanelButton"
+              title={isPanel ? t("改用浮框") : t("在側邊欄開啟")}
+              aria-label={isPanel ? t("改用浮框") : t("在側邊欄開啟")}
+              onClick={isPanel ? () => void backToPopup() : openSidePanel}
+            >
+              {isPanel ? (
+                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  <rect x="8" y="5" width="4.5" height="6" rx="1" fill="currentColor" />
+                </svg>
+              ) : (
                 <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
                   <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M10 3v10" stroke="currentColor" strokeWidth="1.4" />
                 </svg>
-              </button>
-            )}
+              )}
+            </button>
+          )}
           {vault && (
             <button
               onClick={() =>
@@ -1125,6 +1139,12 @@ function App() {
                 >
                   {t("手動新增")}
                 </button>
+                {!query && (
+                  <TopFolderButton
+                    folder={hereEntry}
+                    onTop={() => goTo("entry", "")}
+                  />
+                )}
                 <button
                   className="quickGallery"
                   title={t("以卡片瀏覽所有書籤（全頁）")}
@@ -1142,12 +1162,6 @@ function App() {
                   <FolderPlusIcon />
                 </button>
               </div>
-              {!query && (
-                <CurrentFolderBar
-                  folder={hereEntry}
-                  onTop={() => goTo("entry", "")}
-                />
-              )}
               <div className="quickList" aria-label={t("私人書籤清單")}>
                 {query ? (
                   <>
@@ -1420,40 +1434,6 @@ function App() {
                   {t("開啟卡片預覽 ↗")}
                 </button>
                 <hr />
-                {sidePanelSupported() && (
-                  <>
-                    <h3>{t("點工具列圖示時")}</h3>
-                    <div className="modeChoice" role="radiogroup">
-                      {(
-                        [
-                          ["popup", t("開啟浮框")],
-                          ["panel", t("開啟側邊欄")],
-                        ] as const
-                      ).map(([mode, label]) => (
-                        <label key={mode}>
-                          <input
-                            type="radio"
-                            name="actionMode"
-                            checked={actionMode === mode}
-                            onChange={() => {
-                              setMode(mode);
-                              setActionMode(mode).catch(() =>
-                                setError("設定儲存失敗，請重試"),
-                              );
-                            }}
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                    <p className="small muted">
-                      {t(
-                        "側邊欄可以邊瀏覽網頁邊使用，內容與浮框相同；無痕視窗一律使用浮框。",
-                      )}
-                    </p>
-                    <hr />
-                  </>
-                )}
                 {!status?.allowed && (
                   <>
                     <h3>{t("在無痕視窗使用")}</h3>

@@ -81,24 +81,12 @@ try {
   for (let i = 0; i < 50 && (await state()).behavior !== true; i++)
     await popup.waitForTimeout(100);
   assert.deepEqual(await state(), { popup: "", behavior: true });
-  // Back to the popup to test the setting itself.
-  await worker.evaluate(() => chrome.storage.local.set({ actionMode: "popup" }));
-  for (let i = 0; i < 50 && (await state()).behavior !== false; i++)
-    await popup.waitForTimeout(100);
-  assert.match((await state()).popup, /index\.html\?popup$/);
-  await popup.reload();
-
-  // Setting: icon opens the side panel → popup cleared, panel behaviour on.
-  await popup.getByRole("button", { name: "同步與備份" }).click();
-  await popup.getByRole("radio", { name: "開啟側邊欄" }).check();
-  for (let i = 0; i < 50 && (await state()).behavior !== true; i++)
-    await popup.waitForTimeout(100);
-  assert.deepEqual(await state(), { popup: "", behavior: true });
-  if (shots) await popup.screenshot({ path: resolve(shots, "side-panel-setting.png") });
-  // Survives a reopen.
+  // No radio setting any more (1.27.0): the header button is the switch.
   await popup.reload();
   await popup.getByRole("button", { name: "同步與備份" }).click();
-  assert.equal(await popup.getByRole("radio", { name: "開啟側邊欄" }).isChecked(), true);
+  assert.equal(await popup.getByRole("radio", { name: "開啟側邊欄" }).count(), 0);
+  assert.equal(await popup.getByText("點工具列圖示時").count(), 0);
+  await popup.reload();
   // Chrome lost the cleared popup (e.g. after a restart) while the panel
   // behaviour stayed on, so the icon showed the popup over the panel: the
   // popup notices and lines Chrome up again for the next click.
@@ -113,12 +101,14 @@ try {
   await worker.evaluate(() => globalThis.veilApplyActionMode());
   assert.deepEqual(await state(), { popup: "", behavior: true });
 
-  // The panel page: fills the panel, no shortcut button, does not close.
+  // The panel page: fills the panel, has the switch back instead of the
+  // shortcut, does not close.
   const panel = await context.newPage();
   await panel.setViewportSize({ width: 520, height: 900 });
   await panel.goto(`${base}?popup&panel`);
   await panel.locator(".quickRow", { hasText: "側邊欄書籤" }).waitFor();
   assert.equal(await panel.getByRole("button", { name: "在側邊欄開啟" }).count(), 0);
+  assert.equal(await panel.getByRole("button", { name: "改用浮框" }).count(), 1);
   const size = await panel.evaluate(() => {
     const app = document.querySelector(".app").getBoundingClientRect();
     return { width: app.width, height: app.height, list: document.querySelector(".quickList").getBoundingClientRect().height };
@@ -191,10 +181,20 @@ try {
   await popup.reload();
   await popup.locator("input[type=password]").first().fill("1234");
   await popup.keyboard.press("Enter");
-  await popup.getByRole("button", { name: "同步與備份" }).click();
-  await popup.getByRole("radio", { name: "開啟浮框" }).check();
-  for (let i = 0; i < 50 && (await state()).behavior !== false; i++)
-    await popup.waitForTimeout(100);
+  // 改用浮框 in the side panel: the icon opens the popup again, the popup is
+  // shown, and the panel closes.
+  await panel.reload();
+  await panel.getByRole("button", { name: "改用浮框" }).waitFor();
+  await panel.evaluate(() => {
+    globalThis.__closed = 0;
+    globalThis.__popups = 0;
+    window.close = () => void globalThis.__closed++;
+    chrome.action.openPopup = async () => void globalThis.__popups++;
+  });
+  await panel.getByRole("button", { name: "改用浮框" }).click();
+  await panel.waitForFunction(() => globalThis.__closed === 1);
+  assert.equal(await panel.evaluate(() => globalThis.__popups), 1);
+  assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get("actionMode")).actionMode), "popup");
   const back = await state();
   assert.match(back.popup, /index\.html\?popup$/);
   assert.equal(back.behavior, false);

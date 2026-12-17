@@ -175,28 +175,7 @@ html[data-surface="popup"] {
   border-color: #e0e9da;
   color: #3e6147;
 }
-/* Where new bookmarks, notes and folders go (the last folder opened). */
-.currentFolder {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  font-size: 11px;
-  color: #3e6147;
-  background: #f5f8f2;
-  border-bottom: 1px solid #edf0e8;
-}
-.currentFolder span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.currentFolder button {
-  font-size: 10px;
-  padding: 3px 8px;
-  border-radius: 5px;
-}
+/* The last folder opened is where new bookmarks, notes and folders go. */
 .quickFolder.current > summary {
   background: #edf3e9;
 }
@@ -608,6 +587,7 @@ html[data-surface="popup"] {
 
 /* Folders and drag-and-drop ordering */
 .quickTools .quickGallery,
+.quickTools .quickTop,
 .quickTools .quickNewFolder {
   padding: 7px 8px;
   color: #5f7a62;
@@ -822,7 +802,7 @@ html[data-surface="popup"] {
   margin: 2px 0 10px;
 }
 
-/* Header shortcut: open the same page in Chrome's side panel. */
+/* Header toggle: popup ⇄ Chrome's side panel (same page). */
 [data-surface="popup"] .headerRight .sidePanelButton {
   display: inline-flex;
   align-items: center;

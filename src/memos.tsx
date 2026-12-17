@@ -5,7 +5,7 @@ import { lang, t } from "./i18n";
 import { baseName, depthOf } from "./folders";
 import { ConfirmDelete, itemDeleteDetail } from "./confirm";
 import {
-  CurrentFolderBar,
+  TopFolderButton,
   FolderPlusIcon,
   FolderTree,
   NameForm,
@@ -184,6 +184,9 @@ export function MemoList({
         <button onClick={() => onOpen({ ...emptyMemo }, here)}>
           {t("開啟記事本 ↗")}
         </button>
+        {!query && (
+          <TopFolderButton folder={here} onTop={() => onCurrent?.("")} />
+        )}
         <button
           className="quickNewFolder"
           title={t("新增資料夾")}
@@ -193,9 +196,6 @@ export function MemoList({
           <FolderPlusIcon />
         </button>
       </div>
-      {!query && (
-        <CurrentFolderBar folder={here} onTop={() => onCurrent?.("")} />
-      )}
       <div className="quickList" aria-label={t("加密記事清單")}>
         {query ? (
           <ul>
