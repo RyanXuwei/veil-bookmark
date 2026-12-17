@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "minimum_chrome_version": "120",
   "description": "__MSG_appDesc__",
   "permissions": [
@@ -20,8 +20,7 @@
     "tabs"
   ],
   "optional_host_permissions": [
-    "http://*/*",
-    "https://*/*"
+    "<all_urls>"
   ],
   "host_permissions": [
     "https://www.googleapis.com/*"

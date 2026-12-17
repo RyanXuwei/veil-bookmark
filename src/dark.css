@@ -1083,3 +1083,6 @@ html[data-theme="dark"] .pvLockCard .primary {
   border-color: #335a49;
   color: #fff
 }
+html[data-theme="dark"] .pvNotice {
+  color: hsl(167 23% 69%)
+}

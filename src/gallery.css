@@ -200,3 +200,12 @@
     margin-right: 14px;
   }
 }
+.pvNotice {
+  margin: 14px 28px 0;
+  color: #36564f;
+}
+.pvMoreCards {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0 0;
+}

@@ -761,3 +761,12 @@ Mermaid 語法|Mermaid syntax|Mermaid 構文|Mermaid 구문
 從網站更新預覽|Update preview from the site|サイトからプレビューを更新|사이트에서 미리보기 업데이트
 移除預覽|Remove preview|プレビューを削除|미리보기 삭제
 卡片預覽|Card view|カード表示|카드 보기
+需要允許讀取網站，才能擷取網頁畫面|Allow access to sites to take a screenshot of the page.|ページの画面を取得するには、サイトへのアクセスを許可してください。|페이지 화면을 캡처하려면 사이트 접근을 허용하세요.
+正在開啟網頁擷取畫面…|Opening the page to take a screenshot…|ページを開いて画面を取得しています…|페이지를 열어 화면을 캡처하는 중…
+已擷取「{title}」的畫面縮圖。|Took a screenshot thumbnail of "{title}".|「{title}」の画面サムネイルを取得しました。|"{title}"의 화면 썸네일을 캡처했습니다.
+無法擷取這個網頁的畫面：{reason}|Couldn't take a screenshot of this page: {reason}|このページの画面を取得できませんでした：{reason}|이 페이지 화면을 캡처할 수 없습니다: {reason}
+已完成：{pictures} 個有縮圖，{text} 個網站沒有提供分享圖（只更新標題與描述），{failed} 個無法連線|Done: {pictures} with a picture, {text} sites offer no share image (title and description only), {failed} could not be reached|完了：サムネイルあり {pictures} 件、共有画像のないサイト {text} 件（タイトルと説明のみ更新）、接続できず {failed} 件|완료: 썸네일 있음 {pictures}개, 공유 이미지가 없는 사이트 {text}개(제목과 설명만 업데이트), 연결 실패 {failed}개
+其中 {count} 個網站沒有提供分享圖，可在卡片的「⋯」選單用「開啟網頁擷取畫面」。|{count} of these sites offer no share image; use "Open page for a screenshot" in the card's ⋯ menu.|そのうち {count} 件は共有画像のないサイトです。カードの「⋯」メニューの「ページを開いて画面を取得」を使えます。|그중 {count}개 사이트는 공유 이미지가 없습니다. 카드의 "⋯" 메뉴에서 "페이지를 열어 화면 캡처"를 사용하세요.
+開啟網頁擷取畫面|Open page for a screenshot|ページを開いて画面を取得|페이지를 열어 화면 캡처
+載入更多（還有 {count} 個）|Load more ({count} left)|さらに表示（残り {count} 件）|더 보기({count}개 남음)
+改用浮框|Use the popup instead|ポップアップに切り替え|팝업으로 전환

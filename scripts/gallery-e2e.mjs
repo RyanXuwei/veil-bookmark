@@ -44,6 +44,16 @@ const server = createServer((req, res) => {
     return res
       .writeHead(200, { "content-type": "text/html; charset=utf-8" })
       .end(page("Miso soup", "Ten-minute miso soup", "/share.png", "Quick lunch."));
+  // No share tags: a big picture in the page is used instead.
+  if (path === "/noimg")
+    return res
+      .writeHead(200, { "content-type": "text/html; charset=utf-8" })
+      .end(`<!doctype html><title>Gallery</title><body><img src="/logo.png" width="40"><main><img src="/share.png" width="600" height="315"></main>`);
+  // Nothing to show: title only.
+  if (path === "/bare")
+    return res
+      .writeHead(200, { "content-type": "text/html; charset=utf-8" })
+      .end(`<!doctype html><title>Bare page</title><body style="background:#c9def5;font:40px sans-serif"><h1>Bare page</h1>`);
   if (path === "/share.png" && picture)
     return res.writeHead(200, { "content-type": "image/png" }).end(picture);
   if (path === "/color") return res.writeHead(200, { "content-type": "text/html" }).end(PNG_PAGE("#3b7"));
@@ -139,12 +149,14 @@ try {
   // An older bookmark without a preview, and one in the private folder.
   await rpc(popup, "UPSERT", { entry: { title: "Soup", url: `${SITE}/soup`, tags: "lunch" } });
   await rpc(popup, "UPSERT", { entry: { title: "Hidden", url: `${SITE}/hidden`, folder: "🕶 無痕專用" } });
+  await rpc(popup, "UPSERT", { entry: { title: "NoImg", url: `${SITE}/noimg` } });
+  await rpc(popup, "UPSERT", { entry: { title: "Bare", url: `${SITE}/bare` } });
 
   // ---- Card page ----------------------------------------------------------
   const g = await context.newPage();
   await g.goto(`${base}?gallery`);
   await g.locator(".pvCard").first().waitFor();
-  assert.equal(await g.locator(".pvCard").count(), 2, "private folder hidden");
+  assert.equal(await g.locator(".pvCard").count(), 4, "private folder hidden");
   const stewCard = g.locator(".pvCard", { hasText: "Beef stew" });
   await stewCard.locator(".pvThumb > img").waitFor();
   assert.match(await stewCard.locator(".pvThumb > img").getAttribute("src"), /^data:image\/webp/);
@@ -159,11 +171,33 @@ try {
   await g.getByLabel("搜尋書籤").fill("");
 
   // ---- Fetch previews for the older bookmark ------------------------------
-  await g.getByText("1 個書籤還沒有預覽圖。").waitFor();
+  await g.getByText("3 個書籤還沒有預覽圖。").waitFor();
   await g.getByRole("button", { name: "補抓預覽…" }).click();
-  await g.getByText(/會連線到 1 個書籤網址/).waitFor();
+  await g.getByText(/會連線到 3 個書籤網址/).waitFor();
   await g.getByRole("button", { name: "開始下載" }).click();
-  await g.getByText("已完成：1 個成功，0 個無法取得").waitFor({ timeout: 20000 });
+  // Honest result: a site without any picture is not a "success".
+  await g
+    .getByText("已完成：2 個有縮圖，1 個網站沒有提供分享圖（只更新標題與描述），0 個無法連線")
+    .waitFor({ timeout: 20000 });
+  await g.locator(".pvCard", { hasText: "NoImg" }).locator(".pvThumb > img").waitFor();
+  await g.getByRole("button", { name: "關閉" }).click();
+  await g.getByText(/其中 1 個網站沒有提供分享圖/).waitFor();
+  // Open the page for a screenshot.
+  const bare = g.locator(".pvCard", { hasText: "Bare" });
+  await bare.getByRole("button", { name: /更多操作/ }).click();
+  await g.getByRole("button", { name: "開啟網頁擷取畫面" }).click();
+  await g.getByText("已擷取「Bare」的畫面縮圖。").waitFor({ timeout: 20000 });
+  await bare.locator(".pvThumb > img").waitFor();
+  v = await rpc(popup, "LIST");
+  const bareEntry = v.entries.find((x) => x.title === "Bare");
+  assert.equal(bareEntry.preview.title, "Bare page");
+  assert.equal(bareEntry.preview.source, "page");
+  // Updating from the site again keeps the screenshot.
+  await bare.getByRole("button", { name: /更多操作/ }).click();
+  await g.getByRole("button", { name: "從網站更新預覽" }).click();
+  await g.getByText(/已完成：0 個有縮圖，1 個網站沒有提供分享圖/).waitFor({ timeout: 20000 });
+  v = await rpc(popup, "LIST");
+  assert.ok(v.entries.find((x) => x.title === "Bare").preview.image, "screenshot kept");
   const soupCard = g.locator(".pvCard", { hasText: "Soup" });
   await soupCard.locator(".pvThumb > img").waitFor();
   await soupCard.getByText("Ten-minute miso soup").waitFor();
@@ -172,7 +206,7 @@ try {
   assert.equal(soup.preview.source, "fetch");
   assert.equal(soup.preview.title, "Miso soup");
   if (shots) {
-    await g.getByRole("button", { name: "關閉" }).click();
+    await g.getByRole("button", { name: "關閉" }).click().catch(() => {});
     await g.screenshot({ path: resolve(shots, "gallery.png") });
   }
 
@@ -196,7 +230,7 @@ try {
   v = await rpc(popup, "LIST");
   assert.equal(v.entries.find((x) => x.id === soup.id).preview, undefined);
   st = await popup.evaluate(() => chrome.storage.local.get(null));
-  assert.equal(Object.keys(st).filter((k) => k.startsWith("vp:")).length, 1, "unused picture removed");
+  assert.equal(Object.keys(st).filter((k) => k.startsWith("vp:")).length, 3, "unused picture removed");
 
   // ---- Lock and unlock ---------------------------------------------------------
   await rpc(popup, "LOCK");
@@ -216,6 +250,21 @@ try {
     await g.screenshot({ path: resolve(shots, "gallery-dark.png") });
     await g.evaluate(() => chrome.storage.local.set({ uiTheme: "system" }));
   }
+
+  // Many bookmarks: drawn a batch at a time.
+  for (let i = 0; i < 130; i++)
+    await rpc(popup, "UPSERT", { entry: { title: `Many ${i}`, url: `https://many.example/${i}` } });
+  await g.reload();
+  await g.locator(".pvCard").first().waitFor();
+  assert.equal(await g.locator(".pvCard").count(), 60);
+  await g.locator(".pvMoreCards").scrollIntoViewIfNeeded();
+  await g.waitForFunction(() => document.querySelectorAll(".pvCard").length >= 120);
+  await g.mouse.wheel(0, 100000);
+  await g.waitForFunction(() => document.querySelectorAll(".pvCard").length === 134);
+  assert.equal(await g.locator(".pvMoreCards").count(), 0);
+  await g.getByLabel("搜尋書籤").fill("Many 12");
+  await g.waitForTimeout(800);
+  await g.getByText("搜尋結果 · 12").waitFor();
 
   // Popup button opens the page.
   const opened = context.waitForEvent("page");
