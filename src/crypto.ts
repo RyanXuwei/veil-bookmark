@@ -86,6 +86,8 @@ export type MemoImage = {
   mime: string;
   w: number;
   h: number;
+  /** Mermaid text of a diagram picture, so it can be edited again. */
+  mermaid?: string;
 };
 export const imageBytes = (list: MemoImage[] | undefined) =>
   (list || []).reduce((n, i) => n + i.data.length, 0);
@@ -117,7 +119,11 @@ export function cleanImages(value: unknown): MemoImage[] {
     bytes += i.data.length;
     if (bytes > MEMO_IMAGE_BYTES) return [];
     seen.add(i.id);
-    return [{ id: i.id, data: i.data, mime: i.mime, w: i.w, h: i.h }];
+    const mermaid =
+      typeof i.mermaid === "string" && i.mermaid.length <= 20_000
+        ? { mermaid: i.mermaid }
+        : {};
+    return [{ id: i.id, data: i.data, mime: i.mime, w: i.w, h: i.h, ...mermaid }];
   });
 }
 export type DrawingStroke = {

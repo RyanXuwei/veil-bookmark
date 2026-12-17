@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./notebook.css";
 import { ImageResize } from "./image-resize";
+import {
+  diagramImage,
+  diagramWidth,
+  mermaidBlock,
+  MermaidDialog,
+  type DiagramResult,
+} from "./mermaid-tool";
 import { cleanDrawing, type Memo, type DrawingStroke } from "./crypto";
 import { ToolIcon } from "./tool-icon";
 import { DrawingLayer } from "./drawing";
@@ -139,6 +146,12 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
   // Image IDs last saved, so unchanged images are not resent on every save.
   const savedImages = useRef("");
   const [imageBusy, setImageBusy] = useState(false);
+  // Mermaid editor: where a new diagram goes, or the diagram being edited.
+  const [diagram, setDiagram] = useState<{
+    range: Range | null;
+    img?: HTMLImageElement;
+    source?: string;
+  } | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const pictureRange = useRef<Range | null>(null);
   const timer = useRef<number>(0);
@@ -701,6 +714,48 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
     if (imageBytes(used) + imageBytes(added) > MEMO_IMAGE_BYTES)
       throw Error("這份記事的圖片已達大小上限");
   }
+  function editDiagram(img: HTMLImageElement) {
+    const source = images.current.get(img.dataset.veilImg || "")?.mermaid;
+    if (source) setDiagram({ range: null, img, source });
+  }
+  async function placeDiagram(x: DiagramResult) {
+    const job = diagram;
+    if (!job || switching) return;
+    const opened = epoch.current;
+    try {
+      const image = await diagramImage(x, importImage);
+      if (opened !== epoch.current) return setDiagram(null);
+      const el = editor.current;
+      if (job.img && el?.contains(job.img)) {
+        roomFor([image]);
+        images.current.set(image.id, image);
+        job.img.setAttribute("data-veil-img", image.id);
+        layoutRuled(el, images.current);
+        changed();
+      } else {
+        roomFor([image]);
+        images.current.set(image.id, image);
+        restore(job.range);
+        exec(
+          "insertHTML",
+          `<p><img data-veil-img="${image.id}" width="${diagramWidth(x)}" alt=""></p><p><br></p>`,
+        );
+      }
+      setError("");
+      setDiagram(null);
+    } catch (e) {
+      setDiagram(null);
+      setError((e as Error).message);
+    }
+  }
+  function placeDiagramCode(source: string) {
+    const job = diagram;
+    setDiagram(null);
+    if (!job) return;
+    restore(job.range);
+    exec("insertText", "\n" + mermaidBlock(source) + "\n");
+  }
+
   async function insertContent(
     data: { files: File[]; html: string; text: string },
     range: Range | null,
@@ -947,6 +1002,18 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
 
   return (
     <div className="nb">
+      {diagram && (
+        <MermaidDialog
+          source={diagram.source}
+          onPicture={placeDiagram}
+          onCode={placeDiagramCode}
+          onClose={() => {
+            const job = diagram;
+            setDiagram(null);
+            if (!job.img) restore(job.range);
+          }}
+        />
+      )}
       {askPageDelete && (
         <ConfirmDelete
           title={t("刪除第 {page} 頁？", { page: pageIndex + 1 })}
@@ -1151,6 +1218,12 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
                   label="核取方塊"
                   icon="checkbox"
                   onClick={() => exec("insertText", "☐ ")}
+                />
+                <BigBtn
+                  label="Mermaid 圖表"
+                  icon="diagram"
+                  disabled={drawMode !== "text" || mdHtml !== null}
+                  onClick={() => setDiagram({ range: caret() })}
                 />
                 <input
                   ref={imageInput}
@@ -1501,7 +1574,9 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
             />
             {mdHtml === null && (
               <ImageResize editor={editor} enabled={unlocked && !switching && drawMode === "text"}
-                documentKey={current + ":" + pageIndex} onChange={changed} />
+                documentKey={current + ":" + pageIndex} onChange={changed}
+                isDiagram={(img) => !!images.current.get(img.dataset.veilImg || "")?.mermaid}
+                onEditDiagram={editDiagram} />
             )}
             {mdHtml === null && (
             <DrawingLayer

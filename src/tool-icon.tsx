@@ -62,6 +62,13 @@ export function ToolIcon({ name }: { name: string }) {
         <path d="M3.5 10h17M8 3v4M16 3v4" />
       </>
     ),
+    diagram: (
+      <>
+        <rect x="3" y="3.5" width="7" height="5" rx="1" />
+        <rect x="14" y="15.5" width="7" height="5" rx="1" />
+        <path d="M6.5 8.5v4.5a2 2 0 0 0 2 2H14M17.5 15.5V11l-2.5-2.5 2.5-2.5 2.5 2.5-2.5 2.5" />
+      </>
+    ),
     checkbox: (
       <>
         <rect x="4" y="4" width="16" height="16" rx="3" />

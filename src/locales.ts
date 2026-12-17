@@ -4115,5 +4115,125 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "‹ Up one level",
   "ja": "‹ 一つ上へ",
   "ko": "‹ 상위 폴더"
+ },
+ "Mermaid 圖表": {
+  "zh-CN": "Mermaid 图表",
+  "en": "Mermaid diagram",
+  "ja": "Mermaid 図",
+  "ko": "Mermaid 다이어그램"
+ },
+ "編輯圖表": {
+  "zh-CN": "编辑图表",
+  "en": "Edit diagram",
+  "ja": "図を編集",
+  "ko": "다이어그램 편집"
+ },
+ "範本": {
+  "zh-CN": "范本",
+  "en": "Templates",
+  "ja": "テンプレート",
+  "ko": "템플릿"
+ },
+ "Mermaid 語法": {
+  "zh-CN": "Mermaid 语法",
+  "en": "Mermaid syntax",
+  "ja": "Mermaid 構文",
+  "ko": "Mermaid 구문"
+ },
+ "輸入 Mermaid 語法，圖表會即時出現在這裡": {
+  "zh-CN": "输入 Mermaid 语法，图表会实时出现在这里",
+  "en": "Type Mermaid syntax and the diagram appears here as you type",
+  "ja": "Mermaid 構文を入力すると、ここに図がすぐ表示されます",
+  "ko": "Mermaid 구문을 입력하면 여기에 다이어그램이 바로 표시됩니다"
+ },
+ "語法說明": {
+  "zh-CN": "语法说明",
+  "en": "Syntax help",
+  "ja": "構文ヘルプ",
+  "ko": "구문 도움말"
+ },
+ "插入 ```mermaid 文字，可在 Markdown 預覽中看到圖表": {
+  "zh-CN": "插入 ```mermaid 文字，可在 Markdown 预览中看到图表",
+  "en": "Insert a ```mermaid text block; the diagram shows in Markdown preview",
+  "ja": "```mermaid テキストを挿入します。Markdown プレビューで図が表示されます",
+  "ko": "```mermaid 텍스트를 삽입합니다. Markdown 미리 보기에서 다이어그램이 표시됩니다"
+ },
+ "插入語法": {
+  "zh-CN": "插入语法",
+  "en": "Insert as text",
+  "ja": "テキストで挿入",
+  "ko": "텍스트로 삽입"
+ },
+ "更新圖表": {
+  "zh-CN": "更新图表",
+  "en": "Update diagram",
+  "ja": "図を更新",
+  "ko": "다이어그램 업데이트"
+ },
+ "插入圖表": {
+  "zh-CN": "插入图表",
+  "en": "Insert diagram",
+  "ja": "図を挿入",
+  "ko": "다이어그램 삽입"
+ },
+ "無法產生圖表圖片": {
+  "zh-CN": "无法产生图表图片",
+  "en": "Could not make a picture of the diagram.",
+  "ja": "図の画像を作成できませんでした。",
+  "ko": "다이어그램 이미지를 만들 수 없습니다."
+ },
+ "流程圖": {
+  "zh-CN": "流程图",
+  "en": "Flowchart",
+  "ja": "フローチャート",
+  "ko": "순서도"
+ },
+ "時序圖": {
+  "zh-CN": "时序图",
+  "en": "Sequence",
+  "ja": "シーケンス図",
+  "ko": "시퀀스"
+ },
+ "甘特圖": {
+  "zh-CN": "甘特图",
+  "en": "Gantt",
+  "ja": "ガントチャート",
+  "ko": "간트 차트"
+ },
+ "類別圖": {
+  "zh-CN": "类别图",
+  "en": "Class",
+  "ja": "クラス図",
+  "ko": "클래스"
+ },
+ "狀態圖": {
+  "zh-CN": "状态图",
+  "en": "State",
+  "ja": "状態遷移図",
+  "ko": "상태"
+ },
+ "關聯圖": {
+  "zh-CN": "关联图",
+  "en": "ER diagram",
+  "ja": "ER 図",
+  "ko": "ER 다이어그램"
+ },
+ "圓餅圖": {
+  "zh-CN": "圆饼图",
+  "en": "Pie chart",
+  "ja": "円グラフ",
+  "ko": "원형 차트"
+ },
+ "心智圖": {
+  "zh-CN": "心智图",
+  "en": "Mind map",
+  "ja": "マインドマップ",
+  "ko": "마인드맵"
+ },
+ "時間軸": {
+  "zh-CN": "时间轴",
+  "en": "Timeline",
+  "ja": "タイムライン",
+  "ko": "타임라인"
  }
 };
