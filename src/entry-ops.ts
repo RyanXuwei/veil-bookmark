@@ -1,6 +1,28 @@
 // Bookmark edits, shared by the extension's background service and the
 // mobile web app.
-import { cleanFolderName, safeUrl, type Entry, type Vault } from "./crypto";
+import {
+  cleanFolderName,
+  cleanPreview,
+  isPreviewRef,
+  safeUrl,
+  type Entry,
+  type EntryPreview,
+  type Vault,
+} from "./crypto";
+
+/** Same page for preview purposes: ignores the #fragment and a final "/". */
+export function samePage(a: string, b: string) {
+  const key = (s: string) => {
+    try {
+      const u = new URL(s);
+      u.hash = "";
+      return u.href.replace(/\/$/, "");
+    } catch {
+      return s;
+    }
+  };
+  return key(a) === key(b);
+}
 
 /** Adds or replaces a bookmark from form input (tags as "a, b"). */
 export function upsertEntry(
@@ -13,15 +35,23 @@ export function upsertEntry(
     tags?: unknown;
     notes?: unknown;
     incognito?: unknown;
+    preview?: unknown;
   },
 ): Entry {
   const old = v.entries.find((y) => y.id === x.id);
+  const url = safeUrl(String(x.url));
+  // A new preview from the page, else the old one while the address stays.
+  // Editors may send the old preview back (same `at`): that is not new.
+  const fresh = cleanPreview(x.preview);
+  const keep = old?.preview && samePage(old.url, url) ? old.preview : undefined;
+  const preview: EntryPreview | undefined =
+    fresh && fresh.at !== old?.preview?.at ? fresh : keep;
   const entry: Entry = {
     id: old?.id || crypto.randomUUID(),
     title: String(x.title || "")
       .trim()
       .slice(0, 300),
-    url: safeUrl(String(x.url)),
+    url,
     folder: String(x.folder || "")
       .trim()
       .slice(0, 100),
@@ -38,6 +68,7 @@ export function upsertEntry(
     ...((x.incognito === undefined ? old?.incognito : x.incognito === true)
       ? { incognito: true }
       : {}),
+    ...(preview && { preview }),
     updated: Math.max(Date.now(), (old?.updated || 0) + 1),
     revision: crypto.randomUUID(),
     deleted: false,
@@ -53,6 +84,21 @@ export function deleteEntry(v: Vault, id: string) {
   const x = v.entries.find((y) => y.id === id);
   if (!x || x.deleted) return false;
   x.deleted = true;
+  delete x.preview;
+  x.updated = Math.max(Date.now(), x.updated + 1);
+  x.revision = crypto.randomUUID();
+  return true;
+}
+
+/** Sets or removes (null) a bookmark's card preview. */
+export function setEntryPreview(v: Vault, id: string, p: unknown) {
+  const x = v.entries.find((y) => y.id === id && !y.deleted);
+  if (!x) return false;
+  const next = p === null ? undefined : cleanPreview(p, isPreviewRef);
+  if (p !== null && !next) return false;
+  if (next) x.preview = next;
+  else if (x.preview) delete x.preview;
+  else return false;
   x.updated = Math.max(Date.now(), x.updated + 1);
   x.revision = crypto.randomUUID();
   return true;
