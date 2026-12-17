@@ -706,3 +706,27 @@ Mermaid 語法|Mermaid syntax|Mermaid 構文|Mermaid 구문
 圓餅圖|Pie chart|円グラフ|원형 차트
 心智圖|Mind map|マインドマップ|마인드맵
 時間軸|Timeline|タイムライン|타임라인
+點另一個圖形來連線（Esc 取消）|Tap another shape to connect (Esc to cancel)|別の図形をタップして接続（Esc でキャンセル）|다른 도형을 탭하여 연결 (Esc로 취소)
+拖曳左側圖形到畫布；拖曳圖形可移動；從圖形的 ● 拉到另一個圖形即可連線|Drag a shape from the left onto the canvas; drag shapes to move them; drag from a shape's ● to another shape to connect them|左の図形をキャンバスへドラッグ。図形はドラッグで移動、● から別の図形へドラッグすると接続します|왼쪽 도형을 캔버스로 끌어오세요. 도형을 끌어 이동하고, ●에서 다른 도형으로 끌면 연결됩니다
+預覽|Preview|プレビュー|미리 보기
+圖形|Shapes|図形|도형
+畫布|Canvas|キャンバス|캔버스
+拖曳到另一個圖形來連線|Drag to another shape to connect|別の図形へドラッグして接続|다른 도형으로 끌어 연결
+把左側的圖形拖到這裡開始畫|Drag shapes from the left here to start|左の図形をここへドラッグして始めましょう|왼쪽 도형을 여기로 끌어 시작하세요
+連到…|Connect to…|接続先…|연결…
+箭頭文字|Arrow label|矢印のラベル|화살표 레이블
+例如：是／否|e.g. Yes / No|例：はい／いいえ|예: 예 / 아니요
+虛線|Dashed|破線|점선
+反向|Reverse|反転|방향 바꾸기
+插入後的樣子|How it will look|挿入後の見た目|삽입 후 모습
+改用 Mermaid 語法編輯，可畫時序圖、甘特圖等其他圖表|Edit as Mermaid text, for sequence, Gantt and other diagram types|Mermaid 構文で編集します。シーケンス図やガントチャートなども描けます|Mermaid 구문으로 편집합니다. 시퀀스, 간트 등 다른 다이어그램도 그릴 수 있습니다
+進階：用語法編輯|Advanced: edit as text|詳細：テキストで編集|고급: 텍스트로 편집
+開始／結束|Start / end|開始／終了|시작 / 끝
+步驟|Step|ステップ|단계
+判斷|Decision|分岐|판단
+圓形|Circle|円|원
+輸入／輸出|Input / output|入力／出力|입력 / 출력
+資料庫|Database|データベース|데이터베이스
+準備|Preparation|準備|준비
+開始|Start|開始|시작
+結束|End|終了|끝

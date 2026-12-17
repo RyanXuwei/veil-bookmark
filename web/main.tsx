@@ -36,11 +36,10 @@ import { ToolIcon } from "../src/tool-icon";
 import {
   diagramImage,
   diagramWidth,
-  mermaidBlock,
-  MermaidDialog,
   type DiagramResult,
 } from "../src/mermaid-tool";
-import { layoutFreeImages, observeImageLayout } from "../src/free-image";
+import { DiagramDialog } from "../src/diagram-builder";
+import { layoutFreeImages, observeImageLayout, placeFree } from "../src/free-image";
 import { DEFAULT_PAPER } from "../src/memo-ops";
 import {
   htmlToText,
@@ -715,6 +714,8 @@ function Library({
   const [writing, setWriting] = useState<{
     memo: Memo | null;
     folder?: string;
+    /** A diagram tapped in the reader, opened in the diagram editor. */
+    diagram?: string;
   } | null>(null);
   const [memoActions, setMemoActions] = useState<Memo | null>(null);
   const [importing, setImporting] = useState(false);
@@ -1244,8 +1245,8 @@ function Library({
         <Reader
           memo={reading}
           onClose={() => setReading(null)}
-          onEdit={() => {
-            setWriting({ memo: reading });
+          onEdit={(diagram) => {
+            setWriting({ memo: reading, diagram });
             setReading(null);
           }}
         />
@@ -1275,6 +1276,7 @@ function Library({
       {writing && (
         <MemoEditor
           memo={writing.memo}
+          openDiagram={writing.diagram}
           initialFolder={writing.folder}
           folders={memoFolders}
           onClose={(msg) => {
@@ -1629,7 +1631,7 @@ function Reader({
 }: {
   memo: Memo;
   onClose: () => void;
-  onEdit: () => void;
+  onEdit: (diagram?: string) => void;
 }) {
   const body = useRef<HTMLDivElement>(null);
   // Markdown / Mermaid preview of the note's text.
@@ -1667,13 +1669,19 @@ function Reader({
         >
           MD
         </button>
-        <button className="ghost strong" onClick={onEdit}>
+        <button className="ghost strong" onClick={() => onEdit()}>
           {t("編輯")}
         </button>
       </header>
       <article
         className="paper"
         style={{ background: memo.paperColor || DEFAULT_PAPER }}
+        onClick={(e) => {
+          // Tapping a diagram opens it in the diagram editor.
+          const id = (e.target as HTMLElement).closest?.("img[data-veil-img]")
+            ?.getAttribute("data-veil-img");
+          if (id && images.get(id)?.mermaid) onEdit(id);
+        }}
       >
         <h1>{memoTitle(memo)}</h1>
         {md ? (
@@ -1883,11 +1891,14 @@ function GroupLink({
 
 function MemoEditor({
   memo,
+  openDiagram,
   initialFolder = "",
   folders,
   onClose,
 }: {
   memo: Memo | null;
+  /** Picture ID of a diagram to open in the diagram editor right away. */
+  openDiagram?: string;
   /** A new note's folder: the one the user is in. */
   initialFolder?: string;
   folders: string[];
@@ -1974,6 +1985,18 @@ function MemoEditor({
     el.innerHTML = pages.current[0];
     showImages(el, images.current);
     document.execCommand("defaultParagraphSeparator", false, "p");
+  }, []);
+  useEffect(() => {
+    if (!openDiagram) return;
+    const n = pages.current.findIndex((p) =>
+      p.includes(`data-veil-img="${openDiagram}"`),
+    );
+    if (n > 0) showPage(n);
+    const img = body.current?.querySelector<HTMLImageElement>(
+      `img[data-veil-img="${openDiagram}"]`,
+    );
+    if (img) editDiagram(img);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep the toolbar above the on-screen keyboard; remember the caret so
@@ -2227,7 +2250,6 @@ function MemoEditor({
         }
         const img = document.createElement("img");
         img.setAttribute("data-veil-img", i.id);
-        img.setAttribute("width", String(diagramWidth(x)));
         img.alt = "";
         img.src = imageSrc(i);
         r.deleteContents();
@@ -2237,6 +2259,8 @@ function MemoEditor({
         sel.removeAllRanges();
         sel.addRange(r);
         range.current = r.cloneRange();
+        // A diagram floats on the page: drag to move, handles to resize.
+        placeFree(img, el, Math.min(diagramWidth(x), el.clientWidth));
       }
       setError("");
       changed();
@@ -2245,13 +2269,6 @@ function MemoEditor({
     }
     setDiagram(null);
   }
-  function placeDiagramCode(source: string) {
-    setDiagram(null);
-    restore();
-    document.execCommand("insertText", false, "\n" + mermaidBlock(source) + "\n");
-    changed();
-  }
-
   async function addImages(files: FileList | null) {
     if (!files?.length) return;
     setError("");
@@ -2295,10 +2312,9 @@ function MemoEditor({
       aria-label={memo ? t("編輯記事") : t("新增記事")}
     >
       {diagram && (
-        <MermaidDialog
+        <DiagramDialog
           source={diagram.source}
           onPicture={placeDiagram}
-          onCode={placeDiagramCode}
           onClose={() => setDiagram(null)}
         />
       )}

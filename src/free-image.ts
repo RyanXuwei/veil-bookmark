@@ -68,3 +68,28 @@ export function observeImageLayout(editor: HTMLElement) {
   observer.observe(editor);
   return () => observer.disconnect();
 }
+
+/** Turns a picture just placed in the text into a free one at the same
+ *  spot, `width` CSS px wide, so it can be moved and resized at will. */
+export function placeFree(
+  img: HTMLImageElement,
+  editor: HTMLElement,
+  width: number,
+) {
+  const box = editor.getBoundingClientRect();
+  const rect = img.getBoundingClientRect();
+  const scale = IMAGE_PAGE / (box.width || IMAGE_PAGE);
+  const w = Math.round(Math.max(32, Math.min(IMAGE_PAGE, width * scale)));
+  img.dataset.veilMode = "free";
+  img.setAttribute("width", String(w));
+  // At the left edge, just under the line the caret was on.
+  const line =
+    parseFloat(getComputedStyle(img.parentElement || editor).lineHeight) || 28;
+  img.dataset.veilX = "0";
+  img.dataset.veilY = String(
+    Math.round(
+      Math.max(0, Math.min(16000, (rect.top - box.top + line) * scale)),
+    ),
+  );
+  layoutFreeImages(editor);
+}

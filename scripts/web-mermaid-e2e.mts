@@ -1,6 +1,7 @@
-// Phone editor: the Mermaid tool inserts a diagram picture at the caret,
-// the picture opens again in the editor with its Mermaid text, it is saved
-// encrypted with that text, and "Insert as text" adds a ```mermaid block.
+// Phone: the drag-and-drop diagram editor (tap shapes to add, drag the ●
+// handle to connect, "Preview" shows the result) inserts a free picture;
+// tapping it opens the editor again with the same shapes, also from the
+// reader; it is saved encrypted with its hidden Mermaid text.
 // Nothing is requested outside the app except the (mocked) Google APIs.
 // Run: npm run build:web && npx tsx scripts/web-mermaid-e2e.mts [shots]
 import { chromium, devices } from "playwright";
@@ -156,44 +157,66 @@ try {
   await page.getByRole("button", { name: "Mermaid 圖表" }).click();
   const dialog = page.getByRole("dialog", { name: "Mermaid 圖表" });
   await dialog.waitFor();
-  await dialog.locator('[data-template="sequence"]').click();
-  const ready = () =>
-    page.waitForFunction(() => {
-      const d = document.querySelector(".mmdDialog");
-      return d?.querySelector(".mmdSvg:not(.stale) svg") && !d.querySelector<HTMLButtonElement>(".mmdPrimary")?.disabled;
-    }, null, { timeout: 20000 });
-  await ready();
-  await dialog.locator(".mmdSvg svg").filter({ hasText: "伺服器" }).waitFor();
-  if (shot) await page.screenshot({ path: resolve(shot, "phone-mermaid-dialog.png") });
+  const canvas = dialog.locator("svg.dgCanvas");
+  const nodes = canvas.locator("g.dgNode");
+  assert.equal(await nodes.count(), 3);
   // The format bar stays out of the way while the editor is open.
   assert.equal(await page.locator(".tools").evaluate((e) => getComputedStyle(e).visibility), "hidden");
-  await dialog.getByRole("button", { name: "插入圖表" }).click();
+  // Tap "判斷" with "步驟" selected: added below it and joined to it.
+  await nodes.filter({ hasText: "步驟" }).tap();
+  await dialog.locator('.dgShape[data-shape="diamond"]').tap();
+  assert.equal(await nodes.count(), 4);
+  assert.equal(await canvas.locator("g.dgEdge").count(), 3);
+  await dialog.getByRole("textbox", { name: "文字" }).fill("伺服器？");
+  // Connect "開始" → the new shape by dragging the ● handle with a finger.
+  const startNode = nodes.filter({ hasText: "開始" });
+  await startNode.tap();
+  const h = (await startNode.locator(".dgHandle").boundingBox())!;
+  const d = (await nodes.last().boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: string, x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  await touch("touchStart", h.x + h.width / 2, h.y + h.height / 2);
+  for (let i = 1; i <= 6; i++)
+    await touch(
+      "touchMove",
+      h.x + h.width / 2 + ((d.x + d.width / 2 - h.x - h.width / 2) * i) / 6,
+      h.y + h.height / 2 + ((d.y + d.height / 2 - h.y - h.height / 2) * i) / 6,
+    );
+  await touch("touchEnd", 0, 0);
+  await cdp.detach();
+  // Chrome's emulated touch input drops the next tap after a raw touch drag.
+  await dialog.locator(".mmdHead strong").tap();
+  assert.equal(await canvas.locator("g.dgEdge").count(), 4);
+  // Preview shows what Mermaid draws.
+  await dialog.getByRole("button", { name: "預覽" }).tap();
+  const result = dialog.locator(".dgResult .mmdSvg svg");
+  await result.filter({ hasText: "伺服器？" }).waitFor({ timeout: 20000 });
+  await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>(".mmdPrimary")?.disabled, null, { timeout: 20000 });
+  if (shot) await page.screenshot({ path: resolve(shot, "phone-diagram-preview.png") });
+  await dialog.getByRole("button", { name: "預覽" }).tap();
+  if (shot) await page.screenshot({ path: resolve(shot, "phone-diagram-builder.png") });
+  await dialog.getByRole("button", { name: "插入圖表" }).tap();
   await dialog.waitFor({ state: "detached" });
   const pic = body.locator("img[data-veil-img]");
   await pic.waitFor();
   await page.waitForFunction(() => (document.querySelector<HTMLImageElement>(".memoBody img[data-veil-img]")?.naturalWidth || 0) > 100);
-  if (shot) await page.screenshot({ path: resolve(shot, "phone-mermaid-note.png") });
+  assert.equal(await pic.getAttribute("data-veil-mode"), "free");
+  if (shot) await page.screenshot({ path: resolve(shot, "phone-diagram-note.png") });
 
-  // Tap the picture: "Edit diagram" opens it with its Mermaid text.
-  await pic.click();
-  await page.getByRole("button", { name: "編輯圖表" }).click();
+  // Tap the picture: the editor opens with the same shapes.
+  await pic.tap();
   await dialog.waitFor();
-  assert((await dialog.getByRole("textbox").inputValue()).startsWith("sequenceDiagram"));
-  await dialog.getByRole("textbox").fill("sequenceDiagram\n  我->>你: 你好");
-  await dialog.locator(".mmdSvg svg").filter({ hasText: "你好" }).waitFor();
-  await ready();
-  await dialog.getByRole("button", { name: "更新圖表" }).click();
+  assert.equal(await nodes.count(), 4);
+  await nodes.filter({ hasText: "伺服器？" }).tap();
+  await dialog.getByRole("textbox", { name: "文字" }).fill("你好？");
+  await page.waitForFunction(() => document.querySelector(".dgResult .mmdSvg:not(.stale) svg")?.textContent?.includes("你好？") && !document.querySelector<HTMLButtonElement>(".mmdPrimary")?.disabled, null, { timeout: 20000 });
+  await dialog.getByRole("button", { name: "更新圖表" }).tap();
   await dialog.waitFor({ state: "detached" });
   assert.equal(await body.locator("img[data-veil-img]").count(), 1);
-
-  // Insert as text.
-  await body.getByText("會議流程").click();
-  await page.keyboard.press("End");
-  await page.getByRole("button", { name: "Mermaid 圖表" }).click();
-  await dialog.locator('[data-template="pie"]').click();
-  await dialog.getByRole("button", { name: "插入語法" }).click();
-  await dialog.waitFor({ state: "detached" });
-  assert((await body.textContent())!.includes("```mermaid"));
 
   await page.getByRole("button", { name: "← 完成" }).click();
   await page.waitForFunction(() => !document.querySelector(".memoEdit"), null, { timeout: 15000 });
@@ -207,11 +230,23 @@ try {
   }
   assert(memo, "saved to Drive");
   assert.equal(memo.images?.length, 1);
-  assert.equal(memo.images![0].mermaid, "sequenceDiagram\n  我->>你: 你好");
-  assert(memo.body.includes("```mermaid"));
+  assert(memo.images[0].mermaid.startsWith("flowchart"));
+  assert(memo.images[0].mermaid.includes("你好？"));
+  assert(memo.images[0].mermaid.includes("%% veil-graph:"));
+  assert(memo.body.includes('data-veil-mode="free"'));
+
+  // From the reader, tapping the diagram opens it in the editor.
+  await page.getByText("會議").first().click();
+  const reader = page.getByRole("dialog");
+  const shown = reader.locator("img[data-veil-img]");
+  await shown.waitFor();
+  await page.waitForFunction(() => (document.querySelector<HTMLImageElement>(".reader img[data-veil-img]")?.naturalWidth || 0) > 100);
+  await shown.tap();
+  await page.locator(".dgDialog .mmdHead strong", { hasText: "編輯圖表" }).waitFor();
+  await canvas.locator("g.dgNode text", { hasText: "你好？" }).waitFor();
   assert.deepEqual(problems, []);
   assert.deepEqual(outside, []);
-  console.log("PASS phone Mermaid tool: template drawn, picture inserted, edited again with its text, text block inserted, saved encrypted with the Mermaid text, no outside requests, no CSP errors");
+  console.log("PASS phone diagram tool: tap to add joined shapes, finger-drag connect, preview, free picture inserted, tap reopens same shapes, saved encrypted with hidden Mermaid text, reader tap opens the editor, no outside requests, no CSP errors");
 } finally {
   await browser.close();
   server.close();

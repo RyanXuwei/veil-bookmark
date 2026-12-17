@@ -14,7 +14,7 @@ const PROPS =
   /^(--.*|color|background(-color|-image)?|border(-(top|right|bottom|left|block|inline))?(-color)?|outline(-color)?|fill|stroke|caret-color|accent-color|text-decoration(-color)?|column-rule(-color)?|scrollbar-color)$/;
 // Paper and its content keep the user's paper colour and ink.
 const PAPER =
-  /\.nbPage|\.nbEditor|\.nbSheet|\.nbBinding|\.nbRing|\.paper\b|\.paperBody|\.editPaper|\.editor\b|\.memoBody|\.drawing|\.inkLayer|\.audioSticker|\.imageResize|\.freeImage|\.mmdPreview|\.mmdSvg/;
+  /\.nbPage|\.nbEditor|\.nbSheet|\.nbBinding|\.nbRing|\.paper\b|\.paperBody|\.editPaper|\.editor\b|\.memoBody|\.drawing|\.inkLayer|\.audioSticker|\.imageResize|\.freeImage|\.mmdPreview|\.mmdSvg|\.dgStage|\.dgCanvas|\.dgNode|\.dgEdge|\.dgResult|\.dgIcon|#dg/;
 const COLOR =
   /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\b(white|black|gray|grey|silver)\b/g;
 const NAMED = {

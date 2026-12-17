@@ -4235,5 +4235,149 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "Timeline",
   "ja": "タイムライン",
   "ko": "타임라인"
+ },
+ "點另一個圖形來連線（Esc 取消）": {
+  "zh-CN": "点另一个图形来连接（Esc 取消）",
+  "en": "Tap another shape to connect (Esc to cancel)",
+  "ja": "別の図形をタップして接続（Esc でキャンセル）",
+  "ko": "다른 도형을 탭하여 연결 (Esc로 취소)"
+ },
+ "拖曳左側圖形到畫布；拖曳圖形可移動；從圖形的 ● 拉到另一個圖形即可連線": {
+  "zh-CN": "拖曳左侧图形到画布；拖曳图形可移动；从图形的 ● 拉到另一个图形即可连接",
+  "en": "Drag a shape from the left onto the canvas; drag shapes to move them; drag from a shape's ● to another shape to connect them",
+  "ja": "左の図形をキャンバスへドラッグ。図形はドラッグで移動、● から別の図形へドラッグすると接続します",
+  "ko": "왼쪽 도형을 캔버스로 끌어오세요. 도형을 끌어 이동하고, ●에서 다른 도형으로 끌면 연결됩니다"
+ },
+ "預覽": {
+  "zh-CN": "预览",
+  "en": "Preview",
+  "ja": "プレビュー",
+  "ko": "미리 보기"
+ },
+ "圖形": {
+  "zh-CN": "图形",
+  "en": "Shapes",
+  "ja": "図形",
+  "ko": "도형"
+ },
+ "畫布": {
+  "zh-CN": "画布",
+  "en": "Canvas",
+  "ja": "キャンバス",
+  "ko": "캔버스"
+ },
+ "拖曳到另一個圖形來連線": {
+  "zh-CN": "拖曳到另一个图形来连接",
+  "en": "Drag to another shape to connect",
+  "ja": "別の図形へドラッグして接続",
+  "ko": "다른 도형으로 끌어 연결"
+ },
+ "把左側的圖形拖到這裡開始畫": {
+  "zh-CN": "把左侧的图形拖到这里开始画",
+  "en": "Drag shapes from the left here to start",
+  "ja": "左の図形をここへドラッグして始めましょう",
+  "ko": "왼쪽 도형을 여기로 끌어 시작하세요"
+ },
+ "連到…": {
+  "zh-CN": "连到…",
+  "en": "Connect to…",
+  "ja": "接続先…",
+  "ko": "연결…"
+ },
+ "箭頭文字": {
+  "zh-CN": "箭头文字",
+  "en": "Arrow label",
+  "ja": "矢印のラベル",
+  "ko": "화살표 레이블"
+ },
+ "例如：是／否": {
+  "zh-CN": "例如：是／否",
+  "en": "e.g. Yes / No",
+  "ja": "例：はい／いいえ",
+  "ko": "예: 예 / 아니요"
+ },
+ "虛線": {
+  "zh-CN": "虚线",
+  "en": "Dashed",
+  "ja": "破線",
+  "ko": "점선"
+ },
+ "反向": {
+  "zh-CN": "反向",
+  "en": "Reverse",
+  "ja": "反転",
+  "ko": "방향 바꾸기"
+ },
+ "插入後的樣子": {
+  "zh-CN": "插入后的样子",
+  "en": "How it will look",
+  "ja": "挿入後の見た目",
+  "ko": "삽입 후 모습"
+ },
+ "改用 Mermaid 語法編輯，可畫時序圖、甘特圖等其他圖表": {
+  "zh-CN": "改用 Mermaid 语法编辑，可画时序图、甘特图等其他图表",
+  "en": "Edit as Mermaid text, for sequence, Gantt and other diagram types",
+  "ja": "Mermaid 構文で編集します。シーケンス図やガントチャートなども描けます",
+  "ko": "Mermaid 구문으로 편집합니다. 시퀀스, 간트 등 다른 다이어그램도 그릴 수 있습니다"
+ },
+ "進階：用語法編輯": {
+  "zh-CN": "高级：用语法编辑",
+  "en": "Advanced: edit as text",
+  "ja": "詳細：テキストで編集",
+  "ko": "고급: 텍스트로 편집"
+ },
+ "開始／結束": {
+  "zh-CN": "开始／结束",
+  "en": "Start / end",
+  "ja": "開始／終了",
+  "ko": "시작 / 끝"
+ },
+ "步驟": {
+  "zh-CN": "步骤",
+  "en": "Step",
+  "ja": "ステップ",
+  "ko": "단계"
+ },
+ "判斷": {
+  "zh-CN": "判断",
+  "en": "Decision",
+  "ja": "分岐",
+  "ko": "판단"
+ },
+ "圓形": {
+  "zh-CN": "圆形",
+  "en": "Circle",
+  "ja": "円",
+  "ko": "원"
+ },
+ "輸入／輸出": {
+  "zh-CN": "输入／输出",
+  "en": "Input / output",
+  "ja": "入力／出力",
+  "ko": "입력 / 출력"
+ },
+ "資料庫": {
+  "zh-CN": "数据库",
+  "en": "Database",
+  "ja": "データベース",
+  "ko": "데이터베이스"
+ },
+ "準備": {
+  "zh-CN": "准备",
+  "en": "Preparation",
+  "ja": "準備",
+  "ko": "준비"
+ },
+ "開始": {
+  "zh-CN": "开始",
+  "en": "Start",
+  "ja": "開始",
+  "ko": "시작"
+ },
+ "結束": {
+  "zh-CN": "结束",
+  "en": "End",
+  "ja": "終了",
+  "ko": "끝"
  }
 };
