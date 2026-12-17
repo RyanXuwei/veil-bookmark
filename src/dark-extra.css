@@ -20,3 +20,8 @@ html[data-theme="dark"] .nbLang option {
 html[data-theme="dark"] .nbTitle::placeholder {
   color: rgba(241, 238, 220, 0.6);
 }
+
+/* Bookmark card placeholders keep their colour but darker. */
+html[data-theme="dark"] .pvPlaceholder {
+  filter: brightness(0.5) saturate(0.8);
+}

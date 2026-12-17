@@ -8,3 +8,8 @@ html[data-theme="dark"] .paper a,
 html[data-theme="dark"] .editPaper a {
   color: #335a49;
 }
+
+/* Bookmark card placeholders keep their colour but darker. */
+html[data-theme="dark"] .pvPlaceholder {
+  filter: brightness(0.5) saturate(0.8);
+}

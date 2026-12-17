@@ -1440,3 +1440,48 @@ select:focus {
   width: 24px;
   height: 24px;
 }
+/* Bookmarks as cards (saved previews). */
+.search:has(.viewToggle) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search .viewToggle {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line, #dce3dc);
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  font-size: 18px;
+}
+.search .viewToggle.on {
+  background: #e3ede0;
+}
+.list .pvGrid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+.list .pvGrid .pvTitle {
+  font-size: 13px;
+}
+.list .pvGrid .pvDesc {
+  -webkit-line-clamp: 2;
+}
+.list .pvGrid .pvBody {
+  padding: 10px 11px 12px;
+}
+.list .pvGrid .pvTags {
+  display: none;
+}
+.list .pvGrid .pvMore {
+  width: 32px;
+  height: 32px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}

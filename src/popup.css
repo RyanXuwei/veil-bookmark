@@ -607,9 +607,12 @@ html[data-surface="popup"] {
 .quickBottom > .quickBottomActions{display:inline-flex;gap:14px;align-items:center;margin-left:auto;margin-right:0}
 
 /* Folders and drag-and-drop ordering */
+.quickTools .quickGallery,
 .quickTools .quickNewFolder {
   padding: 7px 8px;
   color: #5f7a62;
+  display: inline-flex;
+  align-items: center;
 }
 .quickItem[draggable="true"],
 .quickFolder > summary[draggable="true"] {

@@ -1,0 +1,202 @@
+/* Full-page bookmark cards (index.html?gallery). */
+[data-surface="gallery"],
+[data-surface="gallery"] body {
+  background: #f3f5f0;
+}
+.pvPage {
+  min-height: 100vh;
+}
+.pvHeader {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 28px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e1e6dd;
+}
+.pvBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+}
+.pvBrand h1 {
+  margin: 0;
+  font-size: 17px;
+  color: #26453a;
+  white-space: nowrap;
+}
+.pvSearch {
+  flex: 1 1 260px;
+  min-width: 200px;
+  padding: 9px 14px;
+  border: 1px solid #d6ddd4;
+  border-radius: 999px;
+  background: #f7f8f4;
+  color: #243b38;
+}
+.pvHeader select {
+  padding: 8px 10px;
+  border: 1px solid #d6ddd4;
+  border-radius: 9px;
+  background: #fff;
+  color: #36564f;
+  max-width: 220px;
+}
+.pvTool {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.pvTool.on {
+  background: #e3ede0;
+}
+.pvPanel,
+.pvBar,
+.pvError {
+  margin: 14px 28px 0;
+}
+.pvPanel {
+  padding: 14px 18px;
+  border: 1px solid #e1e6dd;
+  border-radius: 12px;
+  background: #fff;
+}
+.pvPanel h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.pvSettings .small {
+  font-size: 12px;
+}
+.pvSettings .muted {
+  color: #6b7f78;
+}
+.pvSettings .note,
+.pvError {
+  color: #a3412c;
+}
+.pvBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #e9f0e5;
+  color: #36564f;
+  font-size: 13px;
+}
+.pvBar > span,
+.pvBar > p {
+  flex: 1 1 300px;
+  margin: 0;
+  line-height: 1.6;
+}
+.pvBar progress {
+  flex: 0 1 220px;
+}
+.pvBar button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.pvBar .primary {
+  background: #335a49;
+  border-color: #335a49;
+  color: #fff;
+}
+.pvMain {
+  padding: 18px 28px 48px;
+}
+.pvCount {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #6b7f78;
+}
+.pvMenu {
+  position: absolute;
+  top: 44px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid #e1e6dd;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.pvMenu button {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.pvEmpty {
+  padding: 60px 0;
+  text-align: center;
+  color: #6b7f78;
+}
+.pvLoading {
+  padding: 40px;
+  text-align: center;
+  color: #6b7f78;
+}
+.pvLocked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+.pvLockCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(380px, 100%);
+  padding: 32px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(36, 59, 56, 0.12);
+  text-align: center;
+}
+.pvLockCard h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.pvLockCard p {
+  margin: 0;
+  color: #5d6f69;
+}
+.pvLockCard input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6ddd4;
+  border-radius: 9px;
+}
+.pvLockCard .primary {
+  width: 100%;
+  background: #335a49;
+  border-color: #335a49;
+  color: #fff;
+}
+@media (max-width: 640px) {
+  .pvHeader,
+  .pvMain {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .pvPanel,
+  .pvBar,
+  .pvError {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+}

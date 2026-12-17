@@ -9,10 +9,67 @@ export type Entry = {
   order?: number;
   // Saved in an incognito window: always opens in an incognito window.
   incognito?: boolean;
+  // Card preview (title, description, small picture) kept with the bookmark,
+  // encrypted like everything else. Optional; see page-preview.ts.
+  preview?: EntryPreview;
   updated: number;
   revision: string;
   deleted: boolean;
 };
+export type EntryPreview = {
+  title?: string;
+  description?: string;
+  site?: string;
+  // Small picture as a data: URL (or, on this computer only, a reference to
+  // its own encrypted record; see background.ts).
+  image?: string;
+  // Site icon as a small data: URL.
+  icon?: string;
+  // "page": read from the open tab; "fetch": downloaded from the site.
+  source?: "page" | "fetch";
+  at: number;
+};
+export const PREVIEW_IMAGE_MAX = 120_000; // data: URL characters
+export const PREVIEW_ICON_MAX = 12_000;
+const PREVIEW_IMAGE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+/** A valid preview or undefined. `ref` accepts a local media reference in
+ *  place of the picture data. */
+export function cleanPreview(
+  p: unknown,
+  ref?: (s: string) => boolean,
+): EntryPreview | undefined {
+  if (!p || typeof p !== "object") return undefined;
+  const x = p as Record<string, unknown>;
+  const str = (v: unknown, max: number) =>
+    typeof v === "string" && v.trim()
+      ? v.replace(/\s+/g, " ").trim().slice(0, max)
+      : undefined;
+  const out: EntryPreview = {
+    at: Number.isSafeInteger(x.at) ? (x.at as number) : 0,
+  };
+  const title = str(x.title, 300),
+    description = str(x.description, 600),
+    site = str(x.site, 100);
+  if (title) out.title = title;
+  if (description) out.description = description;
+  if (site) out.site = site;
+  if (
+    typeof x.image === "string" &&
+    ((x.image.length <= PREVIEW_IMAGE_MAX && PREVIEW_IMAGE.test(x.image)) ||
+      ref?.(x.image))
+  )
+    out.image = x.image;
+  if (
+    typeof x.icon === "string" &&
+    x.icon.length <= PREVIEW_ICON_MAX &&
+    PREVIEW_IMAGE.test(x.icon)
+  )
+    out.icon = x.icon;
+  if (x.source === "page" || x.source === "fetch") out.source = x.source;
+  return out.title || out.description || out.image || out.icon
+    ? out
+    : undefined;
+}
 export const MEMO_MAX = 500_000;
 export type MemoRecording = {
   id: string;
@@ -673,6 +730,12 @@ export async function decrypt(input: unknown, key: CryptoKey): Promise<Vault> {
     if (x.order !== undefined && !Number.isFinite(x.order)) delete x.order;
   for (const x of v.entries as { incognito?: unknown }[])
     if (x.incognito !== undefined && x.incognito !== true) delete x.incognito;
+  for (const x of v.entries)
+    if (x.preview !== undefined) {
+      const p = cleanPreview(x.preview, isPreviewRef);
+      if (p) x.preview = p;
+      else delete x.preview;
+    }
   for (const x of v.memos)
     if (x.folder !== undefined && typeof x.folder !== "string") delete x.folder;
   const folders = (v as Vault).folders;
@@ -692,6 +755,10 @@ export async function decrypt(input: unknown, key: CryptoKey): Promise<Vault> {
     );
   return v as Vault;
 }
+// Reference to a preview picture kept in its own record on this computer.
+export const PREVIEW_MARK = "\u0000vp:";
+export const isPreviewRef = (s: string) =>
+  s.startsWith(PREVIEW_MARK) && /^[0-9a-f]{64}$/.test(s.slice(PREVIEW_MARK.length));
 export function safeUrl(value: string) {
   let u: URL;
   try {

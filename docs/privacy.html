@@ -15,7 +15,7 @@
     <main>
       <article id="zh" lang="zh-Hant">
         <h1>隱私權政策</h1>
-        <p class="meta">生效日期：2026-11-24（最後更新：記事多頁與手機拍照插入）　適用版本：0.2.0 起</p>
+        <p class="meta">生效日期：2026-12-18（最後更新：書籤卡片預覽）　適用版本：0.2.0 起</p>
 
         <h2>摘要</h2>
         <p>
@@ -31,7 +31,7 @@
           <li><strong>救援金鑰</strong>：建立時只在畫面上顯示一次，不會被儲存或傳送；保險庫中只保存以救援金鑰加密的資料金鑰。</li>
           <li><strong>記事中的圖片</strong>（1.0.0 起）：你貼上、拖曳或選擇的圖片會在你的電腦上縮小並重新編碼，不保留拍攝地點等中繼資料，與記事一起加密保存。貼上網頁內容時，擴充功能不會從網路下載其中的外部圖片。</li>
           <li><strong>列印／另存 PDF</strong>：使用 Chrome 的列印視窗在你的電腦上產生，擴充功能不會傳送文件內容。產生的 PDF 不加密，請自行妥善保管。</li>
-          <li><strong>目前分頁的標題與網址</strong>：只有在你按「收藏目前網頁」時才讀取，用來填入新書籤。</li>
+          <li><strong>目前分頁的標題與網址</strong>：只有在你按「收藏目前網頁」時才讀取，用來填入新書籤；開啟書籤卡片預覽時，另讀取該頁的描述並擷取縮圖（見下方說明）。</li>
           <li><strong>設定</strong>（介面語言、同步狀態）：存在本機。</li>
           <li><strong>解鎖狀態與 Google 存取權杖</strong>：只存在瀏覽器工作階段記憶體，上鎖或關閉瀏覽器即清除。</li>
         </ul>
@@ -70,6 +70,7 @@
 
         <h2>分享與第三方</h2>
         <p>不與任何人分享資料。擴充功能沒有分析、追蹤或廣告程式，也不載入外部網站圖示。</p>
+        <p>書籤卡片預覽（1.25.0 起）：設定預設為「不擷取」。開啟「從開著的網頁擷取」後，只有在你收藏目前網頁（浮框按鈕或右鍵「快速加入 Veil 書籤」）時，才從該網頁讀取標題、描述與網站名稱，並以 Chrome 的畫面擷取功能產生一張小縮圖；這些資料與書籤一起以 AES-256-GCM 加密保存並同步，不連到任何網站。縮圖可能包含當時畫面上的內容。選擇「另外下載網站分享圖」時，會向該網站下載一次網頁指定的分享圖（og:image）當縮圖。卡片預覽頁的「補抓預覽」會在你確認後，透過選用的「讀取所有網站」權限（Chrome 另外詢問，可隨時撤銷）下載你所選書籤的網頁與分享圖，用來製作預覽；以上下載都不帶 Cookie、不送出來源網址，取得的內容只在你的電腦上處理，不傳給開發者或第三方。網站圖示使用 Chrome 本機已有的圖示（<code>favicon</code> 權限），不另外連網。手機版只顯示已同步的預覽，不會自行下載。</p>
         <p>側邊欄模式（1.21.0 起，使用 Chrome 的 <code>sidePanel</code> 權限）只是把同一個浮框頁面顯示在瀏覽器側邊欄：使用同一個加密保險庫、同樣的上鎖規則，不讀取網頁內容，也不新增網路請求。1.21.1 起，側邊欄的「收藏目前網頁」需要選用的 <code>tabs</code> 權限（第一次使用時由 Chrome 詢問）：只在你按下按鈕時讀取目前分頁的標題與網址，用來預填新書籤，不記錄瀏覽紀錄、不傳送到任何地方。「點工具列圖示時開啟浮框或側邊欄」的選擇只存在這台電腦的擴充功能設定中，不含任何書籤或記事內容。外觀（跟隨系統／淺色／深色）設定同樣只存在本機（擴充功能設定或手機瀏覽器的 localStorage）。</p>
 
         <h2>保存與刪除</h2>
@@ -110,7 +111,7 @@
 
       <article id="en" lang="en">
         <h1>Privacy Policy</h1>
-        <p class="meta">Effective date: 2026-11-24 (last updated: note pages and taking photos on the phone) · Applies to version 0.2.0 and later</p>
+        <p class="meta">Effective date: 2026-12-18 (last updated: bookmark card view) · Applies to version 0.2.0 and later</p>
 
         <h2>Summary</h2>
         <p>
@@ -175,6 +176,7 @@
 
         <h2>Sharing and third parties</h2>
         <p>No data is shared with anyone. The extension contains no analytics, tracking or advertising code and does not load external site icons.</p>
+        <p>Bookmark card view (from 1.25.0): the setting is "Don't capture" by default. With "From the open page", only when you save the current page (popup button or the "Quick add to Veil bookmarks" menu) the extension reads that page's title, description and site name and makes a small thumbnail with Chrome's screen capture; these are encrypted with AES-256-GCM together with the bookmark and synced, with no connection to any website. The thumbnail may show what was on screen at the time. With "Also download the site's share image", the page's share image (og:image) is downloaded once from the site for the thumbnail. "Fetch previews" in the card view, after you confirm, uses the optional "read all sites" access (Chrome asks separately; you can revoke it any time) to download the pages and share images of the bookmarks you chose to make previews. These downloads send no cookies and no referrer, and what they return is processed only on your computer and never sent to the developer or third parties. Site icons come from Chrome's own local icon cache (<code>favicon</code> permission), without a network request. The phone app only shows previews that were synced; it never downloads them.</p>
         <p>Side panel mode (from 1.21.0, using Chrome's <code>sidePanel</code> permission) only shows the same popup page in the browser's side panel: the same encrypted vault and lock rules, no access to web page content and no extra network requests. From 1.21.1, "Save current page" in the side panel uses the optional <code>tabs</code> permission (Chrome asks the first time): it reads only the current tab's title and URL when you click the button, to prefill a new bookmark; no browsing history is kept or sent anywhere. The choice of opening the popup or the side panel from the toolbar icon is stored only in the extension's settings on this computer and contains no bookmark or note content. The appearance setting (system, light or dark) is likewise stored only on the device (extension settings or the phone browser's localStorage).</p>
 
         <h2>Retention and deletion</h2>
