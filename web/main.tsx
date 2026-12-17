@@ -114,6 +114,7 @@ import { lookupBookmarkTitle } from "../src/bookmark-title";
 import { VERSION } from "../src/version";
 import { BobaSupport } from "../src/boba-support";
 import { applyTheme, themePref, ThemePicker, type Theme } from "../src/theme";
+import { matchesPreview, PreviewCard } from "../src/preview-card";
 import "./app.css";
 import "./dark.css";
 import "./dark-extra.css";
@@ -702,6 +703,11 @@ function Library({
   const { v, s } = useStore();
   const [view, setView] = useState<"bookmarks" | "memos">("bookmarks");
   const [query, setQuery] = useState("");
+  // Bookmarks as cards with their saved previews (pictures captured by the
+  // extension; the phone never downloads them).
+  const [cards, setCards] = useState(
+    () => localStorage.getItem("veilCards") === "1",
+  );
   const [folder, setFolder] = useState(ALL);
   // Notes have their own current folder; new notes and imports go there.
   const [memoFolder, setMemoFolder] = useState(ALL);
@@ -869,7 +875,8 @@ function Library({
         (!q ||
           `${x.title} ${x.url} ${x.tags.join(" ")} ${x.notes}`
             .toLowerCase()
-            .includes(q)),
+            .includes(q) ||
+          matchesPreview(x, q)),
     ),
     (a, b) => b.updated - a.updated,
   );
@@ -989,6 +996,21 @@ function Library({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        {view === "bookmarks" && (
+          <button
+            className={cards ? "viewToggle on" : "viewToggle"}
+            aria-pressed={cards}
+            aria-label={t("卡片預覽")}
+            title={t("卡片預覽")}
+            onClick={() => {
+              const next = !cards;
+              setCards(next);
+              localStorage.setItem("veilCards", next ? "1" : "0");
+            }}
+          >
+            {cards ? "☰" : "▦"}
+          </button>
+        )}
       </div>
       {view === "bookmarks" ? (
         <>
@@ -1053,15 +1075,30 @@ function Library({
                     />
                   </h2>
                 )}
-                <ul>
-                  {g.items.map((x) => (
-                    <BookmarkRow
-                      key={x.id}
-                      x={x}
-                      onMore={() => setActions(x)}
-                    />
-                  ))}
-                </ul>
+                {cards ? (
+                  <div className="pvGrid">
+                    {g.items.map((x) => (
+                      <PreviewCard
+                        key={x.id}
+                        x={x}
+                        image={x.preview?.image}
+                        href={x.url}
+                        moreLabel={t("更多操作：{title}", { title: x.title })}
+                        onMore={() => setActions(x)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <ul>
+                    {g.items.map((x) => (
+                      <BookmarkRow
+                        key={x.id}
+                        x={x}
+                        onMore={() => setActions(x)}
+                      />
+                    ))}
+                  </ul>
+                )}
               </section>
             ))}
             {!shown.length && (

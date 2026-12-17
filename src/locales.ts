@@ -4235,5 +4235,191 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "Timeline",
   "ja": "タイムライン",
   "ko": "타임라인"
+ },
+ "以卡片瀏覽所有書籤（全頁）": {
+  "zh-CN": "以卡片浏览所有书签（全页）",
+  "en": "Browse all bookmarks as cards (full page)",
+  "ja": "すべてのブックマークをカードで表示（全画面）",
+  "ko": "모든 북마크를 카드로 보기(전체 페이지)"
+ },
+ "書籤卡片預覽": {
+  "zh-CN": "书签卡片预览",
+  "en": "Bookmark card view",
+  "ja": "ブックマークのカード表示",
+  "ko": "북마크 카드 보기"
+ },
+ "開啟卡片預覽 ↗": {
+  "zh-CN": "打开卡片预览 ↗",
+  "en": "Open card view ↗",
+  "ja": "カード表示を開く ↗",
+  "ko": "카드 보기 열기 ↗"
+ },
+ "不擷取（預設）": {
+  "zh-CN": "不截取（预设）",
+  "en": "Don't capture (default)",
+  "ja": "取得しない（既定）",
+  "ko": "가져오지 않음(기본값)"
+ },
+ "從開著的網頁擷取，不連網": {
+  "zh-CN": "从开着的网页截取，不连网",
+  "en": "From the open page, no network",
+  "ja": "開いているページから取得（通信なし）",
+  "ko": "열린 페이지에서 가져오기(네트워크 없음)"
+ },
+ "另外下載網站分享圖": {
+  "zh-CN": "另外下载网站分享图",
+  "en": "Also download the site's share image",
+  "ja": "サイトの共有画像もダウンロード",
+  "ko": "사이트 공유 이미지도 다운로드"
+ },
+ "收藏網頁時不保存預覽，卡片只顯示名稱、網域與 Chrome 本機的網站圖示。": {
+  "zh-CN": "收藏网页时不保存预览，卡片只显示名称、网域与 Chrome 本机的网站图标。",
+  "en": "No preview is saved with new bookmarks; cards show the name, the domain and the site icon Chrome already has on this computer.",
+  "ja": "ブックマーク保存時にプレビューは保存しません。カードには名前、ドメイン、Chrome がこのパソコンに持つサイトアイコンだけを表示します。",
+  "ko": "북마크 저장 시 미리보기를 저장하지 않습니다. 카드에는 이름, 도메인, Chrome이 이 컴퓨터에 가진 사이트 아이콘만 표시됩니다."
+ },
+ "收藏目前網頁時，從網頁讀取標題與描述，並擷取畫面縮圖，和書籤一起加密保存。不會連到任何網站；縮圖可能包含畫面上的內容。": {
+  "zh-CN": "收藏目前网页时，从网页读取标题与描述，并截取画面缩略图，和书签一起加密保存。不会连到任何网站；缩略图可能包含画面上的内容。",
+  "en": "When you save the current page, its title and description are read from the page and a small screenshot is taken, all encrypted with the bookmark. Nothing is downloaded; the thumbnail may show what was on screen.",
+  "ja": "現在のページを保存するとき、ページからタイトルと説明を読み取り、画面の縮小画像を撮って、ブックマークと一緒に暗号化して保存します。通信は行いません。縮小画像には画面の内容が写る場合があります。",
+  "ko": "현재 페이지를 저장할 때 페이지에서 제목과 설명을 읽고 화면 축소 이미지를 찍어 북마크와 함께 암호화해 저장합니다. 네트워크에 연결하지 않으며, 축소 이미지에 화면 내용이 담길 수 있습니다."
+ },
+ "同上，另外向該網站下載一次它的分享圖（og:image）當縮圖，下載失敗時改用畫面縮圖。下載不帶 Cookie，也不送出來源網址。": {
+  "zh-CN": "同上，另外向该网站下载一次它的分享图（og:image）当缩略图，下载失败时改用画面缩略图。下载不带 Cookie，也不送出来源网址。",
+  "en": "As above, and the site's share image (og:image) is downloaded once for the thumbnail, falling back to the screenshot. The download sends no cookies and no referrer.",
+  "ja": "上記に加え、サイトの共有画像（og:image）を一度ダウンロードしてサムネイルにします。失敗した場合は画面の縮小画像を使います。Cookie と参照元は送信しません。",
+  "ko": "위와 같으며, 사이트의 공유 이미지(og:image)를 한 번 다운로드해 썸네일로 씁니다. 실패하면 화면 축소 이미지를 사용합니다. 쿠키와 참조 주소는 보내지 않습니다."
+ },
+ "已允許讀取所有網站（補抓預覽用）。": {
+  "zh-CN": "已允许读取所有网站（补抓预览用）。",
+  "en": "Access to all sites is allowed (for fetching previews).",
+  "ja": "すべてのサイトへのアクセスが許可されています（プレビュー取得用）。",
+  "ko": "모든 사이트 접근이 허용되어 있습니다(미리보기 가져오기용)."
+ },
+ "撤銷授權": {
+  "zh-CN": "撤销授权",
+  "en": "Revoke",
+  "ja": "許可を取り消す",
+  "ko": "권한 취소"
+ },
+ "需要允許讀取網站，才能下載書籤網頁的預覽": {
+  "zh-CN": "需要允许读取网站，才能下载书签网页的预览",
+  "en": "Allow access to sites to download previews of bookmarked pages.",
+  "ja": "ブックマークしたページのプレビューをダウンロードするには、サイトへのアクセスを許可してください。",
+  "ko": "북마크한 페이지의 미리보기를 다운로드하려면 사이트 접근을 허용하세요."
+ },
+ "保險庫已上鎖。輸入主密碼以開啟你的書籤。": {
+  "zh-CN": "保险库已上锁。输入主密码以打开你的书签。",
+  "en": "The vault is locked. Enter your master password to open your bookmarks.",
+  "ja": "保管庫はロックされています。マスターパスワードを入力してブックマークを開きます。",
+  "ko": "보관함이 잠겨 있습니다. 마스터 비밀번호를 입력해 북마크를 여세요."
+ },
+ "搜尋名稱、網址、描述、標籤或備註": {
+  "zh-CN": "搜索名称、网址、描述、标签或备注",
+  "en": "Search names, addresses, descriptions, tags or notes",
+  "ja": "名前、URL、説明、タグ、メモを検索",
+  "ko": "이름, 주소, 설명, 태그, 메모 검색"
+ },
+ "排序": {
+  "zh-CN": "排序",
+  "en": "Sort",
+  "ja": "並べ替え",
+  "ko": "정렬"
+ },
+ "最近更新": {
+  "zh-CN": "最近更新",
+  "en": "Recently updated",
+  "ja": "最近の更新順",
+  "ko": "최근 업데이트순"
+ },
+ "依名稱": {
+  "zh-CN": "依名称",
+  "en": "By name",
+  "ja": "名前順",
+  "ko": "이름순"
+ },
+ "依網站": {
+  "zh-CN": "依网站",
+  "en": "By site",
+  "ja": "サイト順",
+  "ko": "사이트순"
+ },
+ "預覽設定": {
+  "zh-CN": "预览设置",
+  "en": "Preview settings",
+  "ja": "プレビュー設定",
+  "ko": "미리보기 설정"
+ },
+ "收藏網頁時保存預覽": {
+  "zh-CN": "收藏网页时保存预览",
+  "en": "Save a preview when bookmarking",
+  "ja": "ブックマーク時にプレビューを保存",
+  "ko": "북마크할 때 미리보기 저장"
+ },
+ "正在下載預覽 {done}／{total}": {
+  "zh-CN": "正在下载预览 {done}／{total}",
+  "en": "Downloading previews {done}/{total}",
+  "ja": "プレビューをダウンロード中 {done}／{total}",
+  "ko": "미리보기 다운로드 중 {done}/{total}"
+ },
+ "已完成：{ok} 個成功，{failed} 個無法取得": {
+  "zh-CN": "已完成：{ok} 个成功，{failed} 个无法取得",
+  "en": "Done: {ok} succeeded, {failed} unavailable",
+  "ja": "完了：成功 {ok} 件、取得できず {failed} 件",
+  "ko": "완료: {ok}개 성공, {failed}개 가져오지 못함"
+ },
+ "停止": {
+  "zh-CN": "停止",
+  "en": "Stop",
+  "ja": "停止",
+  "ko": "중지"
+ },
+ "補抓預覽": {
+  "zh-CN": "补抓预览",
+  "en": "Fetch previews",
+  "ja": "プレビューを取得",
+  "ko": "미리보기 가져오기"
+ },
+ "會連線到 {count} 個書籤網址，下載網頁與分享圖來製作預覽（不帶 Cookie、不送出來源網址），結果和書籤一起加密保存。Chrome 會詢問是否允許讀取所有網站，可隨時在預覽設定撤銷。無痕專用的書籤不會下載。": {
+  "zh-CN": "会连接到 {count} 个书签网址，下载网页与分享图来制作预览（不带 Cookie、不送出来源网址），结果和书签一起加密保存。Chrome 会询问是否允许读取所有网站，可随时在预览设置撤销。无痕专用的书签不会下载。",
+  "en": "This connects to {count} bookmarked addresses and downloads each page and its share image to make previews (no cookies, no referrer); the results are encrypted with your bookmarks. Chrome will ask to allow access to all sites; you can revoke it any time in Preview settings. Incognito-only bookmarks are skipped.",
+  "ja": "ブックマークした {count} 件の URL に接続し、ページと共有画像をダウンロードしてプレビューを作ります（Cookie と参照元は送信しません）。結果はブックマークと一緒に暗号化して保存します。Chrome がすべてのサイトへのアクセス許可を確認します。許可はプレビュー設定でいつでも取り消せます。シークレット専用のブックマークはダウンロードしません。",
+  "ko": "북마크한 주소 {count}개에 연결해 페이지와 공유 이미지를 다운로드하여 미리보기를 만듭니다(쿠키와 참조 주소는 보내지 않음). 결과는 북마크와 함께 암호화해 저장합니다. Chrome이 모든 사이트 접근 허용 여부를 묻고, 미리보기 설정에서 언제든 취소할 수 있습니다. 시크릿 전용 북마크는 다운로드하지 않습니다."
+ },
+ "開始下載": {
+  "zh-CN": "开始下载",
+  "en": "Start download",
+  "ja": "ダウンロード開始",
+  "ko": "다운로드 시작"
+ },
+ "{count} 個書籤還沒有預覽圖。": {
+  "zh-CN": "{count} 个书签还没有预览图。",
+  "en": "{count} bookmarks have no preview picture yet.",
+  "ja": "{count} 件のブックマークにまだプレビュー画像がありません。",
+  "ko": "북마크 {count}개에 아직 미리보기 이미지가 없습니다."
+ },
+ "補抓預覽…": {
+  "zh-CN": "补抓预览…",
+  "en": "Fetch previews…",
+  "ja": "プレビューを取得…",
+  "ko": "미리보기 가져오기…"
+ },
+ "從網站更新預覽": {
+  "zh-CN": "从网站更新预览",
+  "en": "Update preview from the site",
+  "ja": "サイトからプレビューを更新",
+  "ko": "사이트에서 미리보기 업데이트"
+ },
+ "移除預覽": {
+  "zh-CN": "移除预览",
+  "en": "Remove preview",
+  "ja": "プレビューを削除",
+  "ko": "미리보기 삭제"
+ },
+ "卡片預覽": {
+  "zh-CN": "卡片预览",
+  "en": "Card view",
+  "ja": "カード表示",
+  "ko": "카드 보기"
  }
 };

@@ -36,7 +36,9 @@ import { Disclaimer } from "./disclaimer";
 import { RecoverForm, RecoveryKeyModal, RecoverySection } from "./recovery";
 import { MemoList } from "./memos";
 import { NotebookPage } from "./notebook";
-import type { Vault, Entry } from "./crypto";
+import type { Vault, Entry, EntryPreview } from "./crypto";
+import { capturePreview } from "./page-preview";
+import { GalleryPage, PreviewSettings } from "./gallery";
 import "./style.css";
 import { LANGS, lang, loadLang, saveLang, t, tError, type Lang } from "./i18n";
 const ALL = "__veil_all__";
@@ -50,7 +52,7 @@ const CREDITS = {
   privacy: "https://ryanxuwei.github.io/veil-bookmark/privacy.html",
   version: VERSION,
   productionDate: "2026-11-15",
-  lastUpdatedDate: "2026-11-26",
+  lastUpdatedDate: "2026-12-18",
   copyrightYear: "2026",
   copyrightHolder: "Ryan Hsu",
 };
@@ -72,6 +74,7 @@ const isPopup = new URLSearchParams(location.search).has("popup");
 const isSetup = new URLSearchParams(location.search).has("setup");
 const isSummary = new URLSearchParams(location.search).has("summary");
 const isNotes = new URLSearchParams(location.search).has("notes");
+const isGallery = new URLSearchParams(location.search).has("gallery");
 // The side panel shows the popup page with `&panel`; it stays open, so it
 // never closes itself after an action.
 const isPanel = isPopup && new URLSearchParams(location.search).has("panel");
@@ -87,6 +90,13 @@ async function openNotebook(id = "", folder = "") {
   const where = !id && folder ? "&folder=" + encodeURIComponent(folder) : "";
   await chrome.tabs.create({
     url: chrome.runtime.getURL(`index.html?notes${where}#${id || "new"}`),
+  });
+  closePopup();
+}
+async function openGallery(folder = "") {
+  const where = folder ? "&folder=" + encodeURIComponent(folder) : "";
+  await chrome.tabs.create({
+    url: chrome.runtime.getURL(`index.html?gallery${where}`),
   });
   closePopup();
 }
@@ -108,7 +118,9 @@ if (globalThis.chrome?.storage) {
 }
 document.documentElement.dataset.surface = isNotes
   ? "notes"
-  : isSetup
+  : isGallery
+    ? "gallery"
+    : isSetup
     ? "setup"
     : isPopup
       ? "popup"
@@ -133,6 +145,10 @@ function App() {
     [query, setQuery] = useState(""),
     [folder, setFolder] = useState(ALL),
     [editor, setEditor] = useState<typeof empty | null>(null),
+    captured = useRef<{
+      url: string;
+      preview: Promise<EntryPreview | undefined>;
+    } | null>(null),
     [panel, setPanel] = useState(""),
     [deleting, setDeleting] = useState<Entry | null>(null),
     [file, setFile] = useState<File | null>(null);
@@ -410,6 +426,12 @@ function App() {
           currentWindow: true,
         });
         capture = tab;
+        // Card preview while the page is on screen (if enabled in settings).
+        if (tab?.url)
+          captured.current = {
+            url: tab.url,
+            preview: capturePreview(tab).catch(() => undefined),
+          };
       } else
         capture = (
           await chrome.storage.session.get<{
@@ -1104,6 +1126,14 @@ function App() {
                   {t("手動新增")}
                 </button>
                 <button
+                  className="quickGallery"
+                  title={t("以卡片瀏覽所有書籤（全頁）")}
+                  aria-label={t("書籤卡片預覽")}
+                  onClick={() => void openGallery(hereEntry)}
+                >
+                  <GalleryIcon />
+                </button>
+                <button
                   className="quickNewFolder"
                   title={t("新增資料夾")}
                   aria-label={t("新增資料夾")}
@@ -1221,7 +1251,15 @@ function App() {
                     editor.title.trim() ||
                     (await lookupBookmarkTitle(editor.url));
                   if (titleEpoch !== viewEpoch.current) return;
-                  await rpc("UPSERT", { entry: { ...editor, title } });
+                  const shot = captured.current;
+                  captured.current = null;
+                  const preview =
+                    !editor.id && shot && shot.url === editor.url
+                      ? await shot.preview
+                      : undefined;
+                  await rpc("UPSERT", {
+                    entry: { ...editor, title, ...(preview && { preview }) },
+                  });
                   setEditor(null);
                   await refresh();
                 });
@@ -1375,6 +1413,12 @@ function App() {
                       .catch(() => setError("設定儲存失敗，請重試"));
                   }}
                 />
+                <hr />
+                <h3>{t("書籤卡片預覽")}</h3>
+                <PreviewSettings />
+                <button onClick={() => void openGallery()}>
+                  {t("開啟卡片預覽 ↗")}
+                </button>
                 <hr />
                 {sidePanelSupported() && (
                   <>
@@ -1633,13 +1677,15 @@ function App() {
 }
 // The old full-page bookmark view is gone; an extension tab without a
 // known page opens the notebook instead.
-if (!isPopup && !isNotes && !isSetup && !isSummary)
+if (!isPopup && !isNotes && !isSetup && !isSummary && !isGallery)
   location.replace("index.html?notes");
 else
   void loadLang().then(() =>
     createRoot(document.getElementById("root")!).render(
       isSummary ? (
         <SummaryPage rpc={rpc} />
+      ) : isGallery ? (
+        <GalleryPage rpc={rpc} />
       ) : isNotes ? (
         <NotebookPage rpc={rpc} />
       ) : isSetup ? (
@@ -1688,5 +1734,16 @@ function MobileSection({
         </p>
       )}
     </div>
+  );
+}
+
+function GalleryIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
   );
 }

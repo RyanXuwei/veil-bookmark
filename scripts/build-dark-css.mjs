@@ -151,11 +151,13 @@ build(
     "src/boba-support.css",
     "src/image-resize.css",
     "src/mermaid-tool.css",
+    "src/preview-card.css",
+    "src/gallery.css",
     "src/theme.css",
   ],
   "src/dark.css",
 );
 build(
-  ["web/app.css", "src/boba-support.css", "src/image-resize.css", "src/mermaid-tool.css", "src/theme.css"],
+  ["web/app.css", "src/boba-support.css", "src/image-resize.css", "src/mermaid-tool.css", "src/preview-card.css", "src/theme.css"],
   "web/dark.css",
 );

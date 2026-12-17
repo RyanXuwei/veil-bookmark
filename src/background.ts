@@ -38,7 +38,11 @@ import {
   type FolderKind,
   cleanFolderName,
   folderId,
+  isPreviewRef,
+  PREVIEW_MARK,
+  type EntryPreview,
 } from "./crypto";
+import { capturePreview } from "./page-preview";
 import { deleteMemo, upsertMemo } from "./memo-ops";
 import { clipNote, fetchPicture, type Clip } from "./clip";
 import { loadLang, t } from "./i18n";
@@ -62,7 +66,7 @@ import {
   userClientId,
 } from "./drive";
 import { mergeSnapshots, VaultMismatch } from "./sync-core";
-import { deleteEntry, upsertEntry } from "./entry-ops";
+import { deleteEntry, setEntryPreview, upsertEntry } from "./entry-ops";
 const TIMEOUT = 15 * 60 * 1000;
 type Session = {
   key: string; // data key (DEK), raw base64
@@ -201,10 +205,18 @@ const isMark = (d: string) => d.startsWith(MARK);
 const partCache = new Map<string, Vault>();
 const mediaCache = new Map<string, string>(); // hash -> picture/audio data
 const hashOf = new Map<string, string>(); // picture/audio data -> hash
+// Bookmark card pictures: like note pictures, each is its own encrypted
+// record ("vp:<hash>", list in "vaultPreviews"), and the bookmark part holds
+// a reference, so editing a bookmark does not re-encrypt every picture.
+// A missing picture only drops that picture (it can be captured again).
+const previewCache = new Map<string, string>(); // hash -> data: URL
+const previewHashOf = new Map<string, string>();
 function clearCaches() {
   partCache.clear();
   mediaCache.clear();
   hashOf.clear();
+  previewCache.clear();
+  previewHashOf.clear();
 }
 async function decryptPart(e: Envelope, dek: CryptoKey) {
   const key = e.version === 3 ? `${e.id}|${e.iv}` : "";
@@ -223,17 +235,18 @@ const hex = (b: ArrayBuffer) =>
 const sha256 = async (s: string) =>
   hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 type MediaRecord = { iv: string; ciphertext: string };
-const mediaAad = (vaultId: string, hash: string) =>
-  new TextEncoder().encode(`Veilmark|media|${vaultId}|${hash}`);
+const mediaAad = (vaultId: string, hash: string, kind = "media") =>
+  new TextEncoder().encode(`Veilmark|${kind}|${vaultId}|${hash}`);
 async function sealMedia(
   dek: CryptoKey,
   vaultId: string,
   hash: string,
   data: string,
+  kind = "media",
 ): Promise<MediaRecord> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: mediaAad(vaultId, hash) },
+    { name: "AES-GCM", iv, additionalData: mediaAad(vaultId, hash, kind) },
     dek,
     new TextEncoder().encode(data),
   );
@@ -244,13 +257,14 @@ async function openMedia(
   vaultId: string,
   hash: string,
   r: MediaRecord,
+  kind = "media",
 ) {
   try {
     const pt = await crypto.subtle.decrypt(
       {
         name: "AES-GCM",
         iv: unb64(r.iv),
-        additionalData: mediaAad(vaultId, hash),
+        additionalData: mediaAad(vaultId, hash, kind),
       },
       dek,
       unb64(r.ciphertext),
@@ -296,6 +310,41 @@ async function withMedia(v: Vault, dek: CryptoKey) {
       x.data = mediaCache.get(x.data.slice(MARK.length))!;
   return v;
 }
+/** Card pictures by hash (from the cache or their records). */
+async function previewData(dek: CryptoKey, vaultId: string, hashes: string[]) {
+  const need = [...new Set(hashes)].filter((h) => !previewCache.has(h));
+  if (need.length) {
+    const st = await chrome.storage.local.get(need.map((h) => "vp:" + h));
+    for (const h of need) {
+      const r = st["vp:" + h] as MediaRecord | undefined;
+      if (!r) continue;
+      try {
+        const data = await openMedia(dek, vaultId, h, r, "preview");
+        if (previewCache.size > 3000) previewCache.clear();
+        previewCache.set(h, data);
+        previewHashOf.set(data, h);
+      } catch {}
+    }
+  }
+  return previewCache;
+}
+const previewRef = (e: Entry) =>
+  e.preview?.image && isPreviewRef(e.preview.image)
+    ? e.preview.image.slice(PREVIEW_MARK.length)
+    : "";
+/** Puts the card pictures back in place of their references. */
+async function withPreviews(v: Vault, dek: CryptoKey) {
+  const refs = v.entries.map(previewRef).filter(Boolean);
+  if (!refs.length) return v;
+  const cache = await previewData(dek, v.id, refs);
+  for (const e of v.entries) {
+    const h = previewRef(e);
+    if (!h) continue;
+    if (cache.has(h)) e.preview!.image = cache.get(h);
+    else delete e.preview!.image;
+  }
+  return v;
+}
 /** The vault on this computer. With `full` false, pictures and audio stay as
  *  references (for the popup, which never shows them); such a vault must
  *  never be uploaded or exported. */
@@ -307,6 +356,7 @@ async function readVault(dek: CryptoKey, full = true): Promise<Vault> {
   ]);
   if (!st.vault) throw Error("尚無保險庫");
   const a = await decryptPart(validateEnvelope(st.vault), dek);
+  if (full) await withPreviews(a, dek);
   if (st.vaultLayout !== 2 && st.vaultLayout !== 3) return a; // one envelope
   if (!st.vaultMemos) throw Error(NOTES_MISSING);
   const b = await decryptPart(validateEnvelope(st.vaultMemos), dek);
@@ -336,6 +386,7 @@ async function writeVault(
     "vaultMemos",
     "vaultLayout",
     "vaultMedia",
+    "vaultPreviews",
   ]);
   const old = st.vault as Envelope | undefined;
   // Every part unless the stored layout already matches and keys are equal.
@@ -353,7 +404,38 @@ async function writeVault(
     st.vaultLayout === 3 && Array.isArray(st.vaultMedia) ? st.vaultMedia : [],
   );
   let unused: string[] = [];
-  if (part !== "memos") set.vault = await seal(entriesPart(v), dek, keys);
+  let unusedPreviews: string[] = [];
+  if (part !== "memos") {
+    // Card pictures become references; new ones get their own record.
+    const storedPreviews = new Set<string>(
+      st.vaultLayout === 3 && Array.isArray(st.vaultPreviews)
+        ? st.vaultPreviews
+        : [],
+    );
+    const refs = new Set<string>();
+    const entries: Entry[] = [];
+    for (const e of v.entries) {
+      const img = e.preview?.image;
+      if (!img) {
+        entries.push(e);
+        continue;
+      }
+      let hash: string;
+      if (isPreviewRef(img)) hash = img.slice(PREVIEW_MARK.length);
+      else {
+        hash = previewHashOf.get(img) || (await sha256(img));
+        previewCache.set(hash, img);
+        previewHashOf.set(img, hash);
+        if (!storedPreviews.has(hash) && !set["vp:" + hash])
+          set["vp:" + hash] = await sealMedia(dek, v.id, hash, img, "preview");
+      }
+      refs.add(hash);
+      entries.push({ ...e, preview: { ...e.preview!, image: PREVIEW_MARK + hash } });
+    }
+    set.vault = await seal({ ...entriesPart(v), entries }, dek, keys);
+    set.vaultPreviews = [...refs];
+    unusedPreviews = [...storedPreviews].filter((h) => !refs.has(h));
+  }
   if (part !== "entries") {
     // Notes: each picture/clip becomes a reference; new ones are encrypted
     // into their own record in this same write.
@@ -389,13 +471,20 @@ async function writeVault(
   }
   await chrome.storage.local.set(set);
   // Only after the notes no longer refer to them.
-  if (unused.length)
-    await chrome.storage.local.remove(unused.map((h) => "vm:" + h));
+  if (unused.length || unusedPreviews.length)
+    await chrome.storage.local.remove([
+      ...unused.map((h) => "vm:" + h),
+      ...unusedPreviews.map((h) => "vp:" + h),
+    ]);
 }
 /** Removes picture/audio records nothing refers to (e.g. a cleanup cut
  *  short). Run on unlock; cheap with chrome.storage.local.getKeys. */
 async function pruneMedia() {
-  const st = await chrome.storage.local.get(["vaultLayout", "vaultMedia"]);
+  const st = await chrome.storage.local.get([
+    "vaultLayout",
+    "vaultMedia",
+    "vaultPreviews",
+  ]);
   if (st.vaultLayout !== 3 || !Array.isArray(st.vaultMedia)) return;
   const local = chrome.storage.local as unknown as {
     getKeys?: () => Promise<string[]>;
@@ -404,7 +493,16 @@ async function pruneMedia() {
     ? await local.getKeys()
     : Object.keys(await chrome.storage.local.get(null));
   const keep = new Set(st.vaultMedia.map((h: string) => "vm:" + h));
-  const extra = all.filter((k) => k.startsWith("vm:") && !keep.has(k));
+  const keepPreviews = new Set(
+    (Array.isArray(st.vaultPreviews) ? st.vaultPreviews : []).map(
+      (h: string) => "vp:" + h,
+    ),
+  );
+  const extra = all.filter(
+    (k) =>
+      (k.startsWith("vm:") && !keep.has(k)) ||
+      (k.startsWith("vp:") && !keepPreviews.has(k)),
+  );
   if (extra.length) await chrome.storage.local.remove(extra);
 }
 /** One envelope with everything, for Google Drive and backup files. */
@@ -571,6 +669,8 @@ const LITE_OK = new Set([
   "FOLDER_DELETE",
   "TOUCH",
   "OPEN",
+  "PREVIEW_SET",
+  "PREVIEW_IMAGES",
 ]);
 // The popup is often open for only a few seconds, so background sync must not
 // wait for the 5-minute tick: pull right after unlocking and push about a
@@ -1035,6 +1135,30 @@ async function handle(m: any, sender: chrome.runtime.MessageSender) {
     upsertEntry(v, m.entry || {});
     await save(v, s, undefined, "entries");
     await touch(s);
+  } else if (m.type === "PREVIEW_IMAGES") {
+    // Card pictures for the preview page, a screenful at a time.
+    const ids = new Set((Array.isArray(m.ids) ? m.ids : []).slice(0, 80));
+    const want = v.entries.filter((e) => ids.has(e.id) && !e.deleted);
+    const cache = await previewData(key, v.id, want.map(previewRef).filter(Boolean));
+    const out: Record<string, string> = {};
+    for (const e of want) {
+      const img = e.preview?.image;
+      const h = previewRef(e);
+      if (h && cache.has(h)) out[e.id] = cache.get(h)!;
+      else if (img && !h) out[e.id] = img;
+    }
+    await touch(s);
+    return out;
+  } else if (m.type === "PREVIEW_SET") {
+    // One or more previews: [{ id, preview }] (preview null removes it).
+    const items: { id: string; preview: unknown }[] = Array.isArray(m.items)
+      ? m.items.slice(0, 50)
+      : [{ id: m.id, preview: m.preview }];
+    let changed = false;
+    for (const x of items)
+      changed = setEntryPreview(v, String(x.id), x.preview ?? null) || changed;
+    if (changed) await save(v, s, undefined, "entries");
+    await touch(s);
   } else if (m.type === "DELETE") {
     if (deleteEntry(v, m.id)) await save(v, s, undefined, "entries");
     await touch(s);
@@ -1173,6 +1297,18 @@ async function handle(m: any, sender: chrome.runtime.MessageSender) {
   await requestSync();
   return v;
 }
+function withoutPreviewPictures(v: Vault): Vault {
+  if (!v.entries.some((e) => e.preview?.image && !isPreviewRef(e.preview.image)))
+    return v;
+  return {
+    ...v,
+    entries: v.entries.map((e) =>
+      e.preview?.image && !isPreviewRef(e.preview.image)
+        ? { ...e, preview: { ...e.preview, image: PREVIEW_MARK } }
+        : e,
+    ),
+  };
+}
 function lite(v: Vault): Vault {
   return {
     ...v,
@@ -1201,9 +1337,12 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         const data = await handle(m, sender);
         if (data && "entries" in data) {
           await session();
+          // Card pictures go to pages only through PREVIEW_IMAGES.
+          const out = withoutPreviewPictures(data as Vault);
           // The popup lists notes but never shows their pictures, audio or
           // drawings: leave those out so large vaults stay quick.
-          if (m.lite) return lite(data as Vault);
+          if (m.lite) return lite(out);
+          return out;
         }
         return data;
       })
@@ -1397,11 +1536,17 @@ async function onClip(
       await loadLang();
       const url = safeUrl(info.linkUrl || info.pageUrl || tab?.url || "");
       const title = await lookupBookmarkTitle(url, tab);
+      // The page itself (not a link on it): its card preview, if enabled.
+      const preview =
+        !info.linkUrl && tab?.url && bookmarkKey(tab.url) === bookmarkKey(url)
+          ? await capturePreview(tab).catch(() => undefined)
+          : undefined;
       const entry: QuickBookmark = {
         url,
         title,
         incognito: !!tab?.incognito,
         folder: tab?.incognito ? PRIVATE_FOLDER : "",
+        ...(preview && { preview }),
       };
       const saved = await serialized(async () => {
         let s: Session;
@@ -1499,6 +1644,7 @@ type QuickBookmark = {
   title: string;
   incognito: boolean;
   folder: string;
+  preview?: EntryPreview;
 };
 type PendingBookmark = { at: number; entry: QuickBookmark };
 function addQuickBookmark(v: Vault, entry: QuickBookmark) {
