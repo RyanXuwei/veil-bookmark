@@ -1436,3 +1436,7 @@ select:focus {
   font: inherit;
   font-weight: 600;
 }
+.tools button svg {
+  width: 24px;
+  height: 24px;
+}

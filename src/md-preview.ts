@@ -168,35 +168,107 @@ export function htmlText(html: string) {
 
 let mermaidLoad: Promise<typeof import("mermaid").default> | null = null;
 let seq = 0;
-/** Draws the ```mermaid placeholders inside `root`. */
-export async function drawDiagrams(root: HTMLElement) {
-  const boxes = Array.from(root.querySelectorAll<HTMLElement>(".mdMermaid"));
-  if (!boxes.length) return;
+// Labels are drawn as SVG text (not HTML) so a diagram can also be turned
+// into a picture; a concrete font list keeps the picture's text the same.
+export const DIAGRAM_FONT =
+  '-apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", "Hiragino Sans", "Malgun Gothic", sans-serif';
+/** Mermaid, loaded on first use (it is large) and set up for local, strict use. */
+export function loadMermaid() {
   mermaidLoad ??= import("mermaid").then((m) => {
     m.default.initialize({
       startOnLoad: false,
       securityLevel: "strict",
       theme: "neutral",
-      fontFamily: "inherit",
+      fontFamily: DIAGRAM_FONT,
+      htmlLabels: false,
     });
     return m.default;
   });
-  const mermaid = await mermaidLoad;
+  return mermaidLoad;
+}
+// Mermaid draws one diagram at a time.
+let queue: Promise<unknown> = Promise.resolve();
+/** Mermaid source → SVG markup. Throws with Mermaid's message on a syntax error. */
+export function renderMermaid(src: string): Promise<string> {
+  const run = queue.then(async () => {
+    const mermaid = await loadMermaid();
+    const id = `veil-mmd-${++seq}`;
+    try {
+      return (await mermaid.render(id, src)).svg;
+    } finally {
+      // Mermaid leaves a temporary element behind when a diagram fails.
+      document.getElementById(`d${id}`)?.remove();
+      document.getElementById(id)?.remove();
+    }
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+/** First line of a Mermaid error, for showing under the diagram. */
+export const mermaidError = (e: unknown) =>
+  String((e as Error)?.message || e).split("\n")[0];
+
+/** Draws the ```mermaid placeholders inside `root`. */
+export async function drawDiagrams(root: HTMLElement) {
+  const boxes = Array.from(root.querySelectorAll<HTMLElement>(".mdMermaid"));
   for (const box of boxes) {
     const src = box.dataset.src || "";
     try {
-      const { svg } = await mermaid.render(`veil-mmd-${++seq}`, src);
-      box.innerHTML = svg;
+      box.innerHTML = await renderMermaid(src);
       box.classList.add("drawn");
     } catch (e) {
       box.classList.add("failed");
       const msg = document.createElement("p");
       msg.className = "mdError";
-      msg.textContent = "Mermaid: " + String((e as Error)?.message || e).split("\n")[0];
+      msg.textContent = "Mermaid: " + mermaidError(e);
       box.prepend(msg);
-    } finally {
-      // Mermaid leaves a temporary element behind when a diagram fails.
-      document.getElementById(`dveil-mmd-${seq}`)?.remove();
     }
+  }
+}
+
+/** A drawn diagram (SVG markup) as a PNG on white, at twice its size;
+ *  `width` is the size to show it at, in CSS px. */
+export async function diagramPicture(
+  svg: string,
+): Promise<{ blob: Blob; width: number }> {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const root = doc.documentElement;
+  if (root.querySelector("parsererror")) throw Error("無法產生圖表圖片");
+  const box = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+  let w = box[2] || parseFloat(root.getAttribute("width") || "") || 400;
+  let h = box[3] || parseFloat(root.getAttribute("height") || "") || 300;
+  const scale = Math.min(2, 3000 / Math.max(w, h));
+  root.setAttribute("width", String(w));
+  root.setAttribute("height", String(h));
+  root.removeAttribute("style");
+  const url = URL.createObjectURL(
+    new Blob([new XMLSerializer().serializeToString(root)], {
+      type: "image/svg+xml",
+    }),
+  );
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    w = Math.max(1, Math.round(w * scale));
+    h = Math.max(1, Math.round(h * scale));
+    const pad = Math.round(16 * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w + pad * 2;
+    canvas.height = h + pad * 2;
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, pad, pad, w, h);
+    const out = await new Promise<Blob | null>((ok) =>
+      canvas.toBlob(ok, "image/png"),
+    );
+    if (!out) throw Error("無法產生圖表圖片");
+    return { blob: out, width: Math.round(canvas.width / scale) };
+  } catch (e) {
+    if ((e as Error)?.message === "無法產生圖表圖片") throw e;
+    throw Error("無法產生圖表圖片");
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }

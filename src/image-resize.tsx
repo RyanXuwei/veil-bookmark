@@ -10,11 +10,16 @@ export function ImageResize({
   enabled,
   documentKey,
   onChange,
+  isDiagram,
+  onEditDiagram,
 }: {
   editor: RefObject<HTMLDivElement | null>;
   enabled: boolean;
   documentKey: string;
   onChange: () => void;
+  /** A Mermaid diagram picture, which can be opened in the diagram editor. */
+  isDiagram?: (img: HTMLImageElement) => boolean;
+  onEditDiagram?: (img: HTMLImageElement) => void;
 }) {
   const [image, select] = useState<HTMLImageElement | null>(null);
   const [, redraw] = useState(0);
@@ -250,6 +255,19 @@ export function ImageResize({
         />
       )}
       <div className="veilImageModes" onPointerDown={(e) => e.preventDefault()}>
+        {onEditDiagram && isDiagram?.(image) && (
+          <button
+            type="button"
+            className="veilImageDiagram"
+            onClick={() => {
+              const img = image;
+              select(null);
+              onEditDiagram(img);
+            }}
+          >
+            {t("編輯圖表")}
+          </button>
+        )}
         <button
           type="button"
           aria-pressed={!freePosition(image)}

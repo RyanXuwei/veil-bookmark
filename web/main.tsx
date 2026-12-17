@@ -32,6 +32,14 @@ import {
 import { memoTitle } from "../src/memos";
 import { imageSrc, importImage } from "../src/ruled";
 import { ImageResize } from "../src/image-resize";
+import { ToolIcon } from "../src/tool-icon";
+import {
+  diagramImage,
+  diagramWidth,
+  mermaidBlock,
+  MermaidDialog,
+  type DiagramResult,
+} from "../src/mermaid-tool";
 import { layoutFreeImages, observeImageLayout } from "../src/free-image";
 import { DEFAULT_PAPER } from "../src/memo-ops";
 import {
@@ -1826,6 +1834,7 @@ const TOOLS: {
   },
   { cmd: "removeFormat", label: "清除格式設定", icon: "⌫" },
   { cmd: "image", label: "插入圖片", icon: "🖼" },
+  { cmd: "diagram", label: "Mermaid 圖表", icon: <ToolIcon name="diagram" /> },
   { cmd: "undo", label: "復原", icon: "↶" },
   { cmd: "redo", label: "取消復原", icon: "↷" },
 ];
@@ -1899,6 +1908,11 @@ function MemoEditor({
   const [error, setError] = useState("");
   const [failed, setFailed] = useState(false);
   const [more, setMore] = useState(false);
+  // Mermaid editor: open for a new diagram, or for the picture being edited.
+  const [diagram, setDiagram] = useState<{
+    img?: HTMLImageElement;
+    source?: string;
+  } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [active, setActive] = useState<Record<string, boolean>>({});
   const [keyboard, setKeyboard] = useState(0);
@@ -2164,6 +2178,10 @@ function MemoEditor({
   function exec(cmd: string, value?: string) {
     if (cmd === "image") return picker.current?.click();
     if (cmd === "camera") return camera.current?.click();
+    if (cmd === "diagram") {
+      (document.activeElement as HTMLElement | null)?.blur();
+      return setDiagram({});
+    }
     restore();
     if (cmd === "heading" || cmd === "quote") {
       const tag = cmd === "heading" ? "h2" : "blockquote";
@@ -2182,6 +2200,56 @@ function MemoEditor({
     }
     changed();
     document.dispatchEvent(new Event("selectionchange"));
+  }
+
+  function editDiagram(img: HTMLImageElement) {
+    const source = images.current.get(img.dataset.veilImg || "")?.mermaid;
+    if (source) setDiagram({ img, source });
+  }
+  async function placeDiagram(x: DiagramResult) {
+    const job = diagram;
+    if (!job) return;
+    const el = body.current!;
+    try {
+      const i = await diagramImage(x, importImage);
+      images.current.set(i.id, i);
+      if (job.img && el.contains(job.img)) {
+        job.img.setAttribute("data-veil-img", i.id);
+        showImages(el, images.current);
+      } else {
+        restore();
+        const sel = getSelection()!;
+        let r = sel.rangeCount ? sel.getRangeAt(0) : null;
+        if (!r || !el.contains(r.commonAncestorContainer)) {
+          r = document.createRange();
+          r.selectNodeContents(el);
+          r.collapse(false);
+        }
+        const img = document.createElement("img");
+        img.setAttribute("data-veil-img", i.id);
+        img.setAttribute("width", String(diagramWidth(x)));
+        img.alt = "";
+        img.src = imageSrc(i);
+        r.deleteContents();
+        r.insertNode(img);
+        r.setStartAfter(img);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        range.current = r.cloneRange();
+      }
+      setError("");
+      changed();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setDiagram(null);
+  }
+  function placeDiagramCode(source: string) {
+    setDiagram(null);
+    restore();
+    document.execCommand("insertText", false, "\n" + mermaidBlock(source) + "\n");
+    changed();
   }
 
   async function addImages(files: FileList | null) {
@@ -2226,6 +2294,14 @@ function MemoEditor({
       aria-modal="true"
       aria-label={memo ? t("編輯記事") : t("新增記事")}
     >
+      {diagram && (
+        <MermaidDialog
+          source={diagram.source}
+          onPicture={placeDiagram}
+          onCode={placeDiagramCode}
+          onClose={() => setDiagram(null)}
+        />
+      )}
       <header className="readerBar">
         <button className="ghost" onClick={() => void back()}>
           {failed ? t("放棄修改並返回") : t("← 完成")}
@@ -2290,8 +2366,10 @@ function MemoEditor({
             );
           }}
         />
-          <ImageResize editor={body} enabled={mode === "text"}
-            documentKey={(memo?.id || "new") + ":" + pageIndex} onChange={changed} />
+          <ImageResize editor={body} enabled={mode === "text" && !diagram}
+            documentKey={(memo?.id || "new") + ":" + pageIndex} onChange={changed}
+            isDiagram={(img) => !!images.current.get(img.dataset.veilImg || "")?.mermaid}
+            onEditDiagram={editDiagram} />
           <DrawingLayer
             strokes={pageStrokes}
             mode={mode}
@@ -2358,7 +2436,7 @@ function MemoEditor({
         // Out of the way of the option and delete-page sheets.
         style={{
           bottom: keyboard,
-          visibility: more || askPageDelete ? "hidden" : undefined,
+          visibility: more || askPageDelete || diagram ? "hidden" : undefined,
         }}
       >
         {recording || voices.length < 5 ? (

@@ -686,3 +686,23 @@ Android：點網址列左側的設定圖示 › 權限 › 麥克風 › 允許�
 目前資料夾：{folder}|In folder: {folder}|現在のフォルダー：{folder}|현재 폴더: {folder}
 回最上層|Back to top|最上位へ|최상위로
 ‹ 上一層|‹ Up one level|‹ 一つ上へ|‹ 상위 폴더
+Mermaid 圖表|Mermaid diagram|Mermaid 図|Mermaid 다이어그램
+編輯圖表|Edit diagram|図を編集|다이어그램 편집
+範本|Templates|テンプレート|템플릿
+Mermaid 語法|Mermaid syntax|Mermaid 構文|Mermaid 구문
+輸入 Mermaid 語法，圖表會即時出現在這裡|Type Mermaid syntax and the diagram appears here as you type|Mermaid 構文を入力すると、ここに図がすぐ表示されます|Mermaid 구문을 입력하면 여기에 다이어그램이 바로 표시됩니다
+語法說明|Syntax help|構文ヘルプ|구문 도움말
+插入 ```mermaid 文字，可在 Markdown 預覽中看到圖表|Insert a ```mermaid text block; the diagram shows in Markdown preview|```mermaid テキストを挿入します。Markdown プレビューで図が表示されます|```mermaid 텍스트를 삽입합니다. Markdown 미리 보기에서 다이어그램이 표시됩니다
+插入語法|Insert as text|テキストで挿入|텍스트로 삽입
+更新圖表|Update diagram|図を更新|다이어그램 업데이트
+插入圖表|Insert diagram|図を挿入|다이어그램 삽입
+無法產生圖表圖片|Could not make a picture of the diagram.|図の画像を作成できませんでした。|다이어그램 이미지를 만들 수 없습니다.
+流程圖|Flowchart|フローチャート|순서도
+時序圖|Sequence|シーケンス図|시퀀스
+甘特圖|Gantt|ガントチャート|간트 차트
+類別圖|Class|クラス図|클래스
+狀態圖|State|状態遷移図|상태
+關聯圖|ER diagram|ER 図|ER 다이어그램
+圓餅圖|Pie chart|円グラフ|원형 차트
+心智圖|Mind map|マインドマップ|마인드맵
+時間軸|Timeline|タイムライン|타임라인
