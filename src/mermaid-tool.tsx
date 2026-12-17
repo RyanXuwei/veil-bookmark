@@ -177,11 +177,14 @@ export type DiagramResult = { picture: Blob; width: number; source: string };
 /** The diagram editor. `source` set: editing an existing diagram. */
 export function MermaidDialog({
   source,
+  editing = !!source,
   onPicture,
   onCode,
   onClose,
 }: {
   source?: string;
+  /** Updating a diagram already in the note. */
+  editing?: boolean;
   onPicture: (x: DiagramResult) => Promise<void> | void;
   onCode?: (source: string) => void;
   onClose: () => void;
@@ -263,7 +266,7 @@ export function MermaidDialog({
         aria-label={t("Mermaid 圖表")}
       >
         <div className="mmdHead">
-          <strong>{source ? t("編輯圖表") : t("Mermaid 圖表")}</strong>
+          <strong>{editing ? t("編輯圖表") : t("Mermaid 圖表")}</strong>
           <button
             type="button"
             className="mmdClose"
@@ -336,7 +339,7 @@ export function MermaidDialog({
             {t("語法說明")}
           </a>
           <span className="mmdSpacer" />
-          {onCode && !source && (
+          {onCode && !editing && (
             <button
               type="button"
               className="mmdSecondary"
@@ -353,7 +356,7 @@ export function MermaidDialog({
             disabled={!ready}
             onClick={() => void picture()}
           >
-            {busy ? t("處理中…") : source ? t("更新圖表") : t("插入圖表")}
+            {busy ? t("處理中…") : editing ? t("更新圖表") : t("插入圖表")}
           </button>
         </div>
       </div>

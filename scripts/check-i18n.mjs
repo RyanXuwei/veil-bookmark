@@ -13,6 +13,7 @@ for (const f of [
   "src/password-change.tsx",
   "src/notebook.tsx",
   "src/mermaid-tool.tsx",
+  "src/diagram-builder.tsx",
   "src/md-preview.ts",
   "src/image-resize.tsx",
   "src/page-flip.tsx",
@@ -51,7 +52,7 @@ for (const f of [
 }
 // The notebook passes labels as props (label="…") and constants, and the Drive
 // conflict panel returns notices; check every CJK string literal there.
-for (const f of ["src/notebook.tsx", "src/drive-conflict.tsx", "web/main.tsx", "web/vault.ts", "web/biometric.ts"])
+for (const f of ["src/notebook.tsx", "src/diagram-graph.ts", "src/drive-conflict.tsx", "web/main.tsx", "web/vault.ts", "web/biometric.ts"])
   for (const m of readFileSync(f, "utf8").matchAll(
     /"([^"\n]*[\u3400-\u9fff][^"\n]*)"/g,
   ))

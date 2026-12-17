@@ -179,3 +179,326 @@
     font-size: 16px;
   }
 }
+
+/* Drag-and-drop diagram editor */
+.dgDialog {
+  width: min(1180px, 100%);
+  height: min(760px, 100%);
+}
+.dgHeadTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dgTool {
+  padding: 5px 12px;
+  border: 1px solid #c9d6cd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #304b40;
+}
+.dgTool[aria-pressed="true"] {
+  border-color: #2f7d5b;
+  background: #dcefe4;
+}
+.dgPreviewToggle {
+  display: none;
+}
+.dgBody {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) 280px;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px;
+}
+.dgPalette {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+.dgShape {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #c9d6cd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #304b40;
+  font-size: 12px !important;
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+  cursor: grab !important;
+}
+.dgShape:hover {
+  border-color: #2f7d5b;
+}
+.dgIcon {
+  flex: none;
+  width: 28px;
+  height: 22px;
+  fill: #ececff;
+  stroke: #5b6b9a;
+  stroke-width: 1.6;
+}
+.dgStage {
+  position: relative;
+  min-height: 0;
+  border: 1px solid #c9d6cd;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.dgCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  font: 15px system-ui, sans-serif;
+}
+.dgCanvas.linking {
+  cursor: crosshair;
+}
+.dgGrid {
+  fill: url(#dgDots);
+}
+#dgDots circle {
+  fill: #d5ddd8;
+}
+#dgArrow path {
+  fill: #4b5563;
+}
+.dgNode {
+  cursor: move;
+}
+.dgNode > rect,
+.dgNode > path,
+.dgNode > circle:not(.dgHandle) {
+  fill: #ececff;
+  stroke: #9370db;
+  stroke-width: 1.5;
+}
+.dgNode text {
+  fill: #1f2937;
+  pointer-events: none;
+}
+.dgNode.on > rect,
+.dgNode.on > path,
+.dgNode.on > circle:not(.dgHandle) {
+  stroke: #2f7d5b;
+  stroke-width: 3;
+}
+.dgNode.from > rect,
+.dgNode.from > path,
+.dgNode.from > circle:not(.dgHandle) {
+  stroke: #d97706;
+  stroke-width: 3;
+}
+.dgHandle {
+  fill: #2f7d5b;
+  stroke: #ffffff;
+  stroke-width: 2;
+  cursor: crosshair;
+  opacity: 0;
+}
+.dgNode:hover .dgHandle,
+.dgNode.on .dgHandle {
+  opacity: 1;
+}
+.dgEdge line {
+  stroke: #4b5563;
+  stroke-width: 1.6;
+}
+.dgEdge.dotted line:not(.dgHit) {
+  stroke-dasharray: 5 4;
+}
+.dgEdge .dgHit {
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: pointer;
+}
+.dgEdge.on line:not(.dgHit) {
+  stroke: #2f7d5b;
+  stroke-width: 3;
+}
+.dgEdge text {
+  fill: #374151;
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 4px;
+}
+.dgDraft {
+  stroke: #2f7d5b;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+.dgEmpty {
+  position: absolute;
+  inset: 45% 0 auto;
+  color: #6b7b72;
+  text-align: center;
+  pointer-events: none;
+}
+.dgSide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.dgProps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #c9d6cd;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.dgField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #4b5b52;
+}
+.dgField input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #c9d6cd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2a24;
+  font: 15px system-ui, sans-serif;
+}
+.dgShapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dgShapes button {
+  padding: 3px 4px;
+  border: 1px solid #c9d6cd;
+  border-radius: 6px;
+  background: #ffffff;
+}
+.dgShapes button[aria-pressed="true"] {
+  border-color: #2f7d5b;
+  background: #dcefe4;
+}
+.dgRow {
+  display: flex;
+  gap: 6px;
+}
+.dgRow button {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #c9d6cd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #304b40;
+}
+.dgRow button[aria-pressed="true"] {
+  border-color: #2f7d5b;
+  background: #dcefe4;
+}
+.dgRow button.danger {
+  color: #b3261e;
+}
+.dgHint {
+  margin: 0;
+  color: #5b6b62;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dgResult {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  border: 1px solid #c9d6cd;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: auto;
+}
+.dgResultTitle {
+  color: #6b7b72;
+  font-size: 12px;
+}
+.dgResult .mmdSvg {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dgLinkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2f6f8f;
+  font-size: 13px !important;
+  text-decoration: underline;
+}
+.dgGhost {
+  position: fixed;
+  z-index: 2100;
+  transform: translate(-50%, -50%) scale(2);
+  pointer-events: none;
+  opacity: 0.8;
+}
+@media (max-width: 700px) {
+  .dgPreviewToggle {
+    display: inline-block;
+  }
+  .dgBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .dgPalette {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .dgShape {
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 6px;
+    font-size: 11px !important;
+  }
+  .dgHandle {
+    opacity: 1;
+  }
+  .dgResult {
+    display: none;
+  }
+  .dgBody.previewing .dgStage,
+  .dgBody.previewing .dgProps,
+  .dgBody.previewing .dgPalette {
+    display: none;
+  }
+  .dgBody.previewing .dgSide {
+    grid-row: 1 / -1;
+  }
+  .dgBody.previewing .dgResult {
+    display: flex;
+  }
+  .dgProps {
+    padding: 8px;
+  }
+  .dgField input {
+    font-size: 16px;
+  }
+  .mmdFoot {
+    flex-wrap: wrap;
+  }
+}

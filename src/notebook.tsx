@@ -4,10 +4,10 @@ import { ImageResize } from "./image-resize";
 import {
   diagramImage,
   diagramWidth,
-  mermaidBlock,
-  MermaidDialog,
   type DiagramResult,
 } from "./mermaid-tool";
+import { DiagramDialog } from "./diagram-builder";
+import { placeFree } from "./free-image";
 import { cleanDrawing, type Memo, type DrawingStroke } from "./crypto";
 import { ToolIcon } from "./tool-icon";
 import { DrawingLayer } from "./drawing";
@@ -736,10 +736,16 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
         roomFor([image]);
         images.current.set(image.id, image);
         restore(job.range);
-        exec(
-          "insertHTML",
-          `<p><img data-veil-img="${image.id}" width="${diagramWidth(x)}" alt=""></p><p><br></p>`,
+        exec("insertHTML", `<img data-veil-img="${image.id}" alt="">`);
+        const img = el?.querySelector<HTMLImageElement>(
+          `img[data-veil-img="${image.id}"]`,
         );
+        // A diagram floats on the page: drag to move, handles to resize.
+        if (img && el) {
+          placeFree(img, el, diagramWidth(x));
+          layoutRuled(el, images.current);
+          changed();
+        }
       }
       setError("");
       setDiagram(null);
@@ -748,14 +754,6 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
       setError((e as Error).message);
     }
   }
-  function placeDiagramCode(source: string) {
-    const job = diagram;
-    setDiagram(null);
-    if (!job) return;
-    restore(job.range);
-    exec("insertText", "\n" + mermaidBlock(source) + "\n");
-  }
-
   async function insertContent(
     data: { files: File[]; html: string; text: string },
     range: Range | null,
@@ -1003,10 +1001,9 @@ export function NotebookPage({ rpc }: { rpc: Rpc }) {
   return (
     <div className="nb">
       {diagram && (
-        <MermaidDialog
+        <DiagramDialog
           source={diagram.source}
           onPicture={placeDiagram}
-          onCode={placeDiagramCode}
           onClose={() => {
             const job = diagram;
             setDiagram(null);

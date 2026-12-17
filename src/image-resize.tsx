@@ -26,6 +26,19 @@ export function ImageResize({
   const frame = useRef<HTMLDivElement>(null);
   const change = useRef(onChange);
   change.current = onChange;
+  const edit = useRef({ is: isDiagram, open: onEditDiagram });
+  edit.current = { is: isDiagram, open: onEditDiagram };
+  function tapOpens(img: HTMLImageElement, down: PointerEvent) {
+    const x = down.clientX,
+      y = down.clientY;
+    const up = (e: PointerEvent) => {
+      document.removeEventListener("pointerup", up, true);
+      if (e.pointerId !== down.pointerId) return;
+      if (Math.hypot(e.clientX - x, e.clientY - y) > 6) return;
+      if (editor.current?.contains(img)) edit.current.open?.(img);
+    };
+    document.addEventListener("pointerup", up, true);
+  }
   useEffect(() => {
     if (editor.current) return observeImageLayout(editor.current);
   }, [editor, documentKey]);
@@ -157,6 +170,14 @@ export function ImageResize({
         e.preventDefault();
         moveImage(target, target, e.pointerId, e.clientX, e.clientY);
       }
+      // A tap (not a drag) on a diagram opens it in the diagram editor.
+      if (
+        target instanceof HTMLImageElement &&
+        editor.current?.contains(target) &&
+        edit.current.open &&
+        edit.current.is?.(target)
+      )
+        tapOpens(target, e);
     };
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") select(null);
@@ -204,6 +225,8 @@ export function ImageResize({
           aria-label={t("移動圖片")}
           onPointerDown={(e) => {
             e.preventDefault();
+            if (edit.current.open && edit.current.is?.(image))
+              tapOpens(image, e.nativeEvent);
             moveImage(
               image,
               e.currentTarget,

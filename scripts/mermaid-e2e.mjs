@@ -1,9 +1,10 @@
-// Notebook "Insert › Mermaid diagram": every template draws in the live
-// preview, a syntax error shows a message, "Insert diagram" puts a picture
-// in the note (its Mermaid text kept beside it), the picture can be opened
-// again with "Edit diagram" and updated, "Insert as text" adds a ```mermaid
-// block, and it all survives saving and reopening. Nothing is requested from
-// outside the extension; no CSP or page errors.
+// Notebook "Insert › Mermaid diagram" (drag-and-drop): shapes are dragged
+// or tapped from the palette, moved, joined by dragging from the ● handle,
+// labelled, deleted and undone; Mermaid draws the result. "Insert diagram"
+// puts a free (movable, resizable) picture in the note, tapping it opens the
+// editor again with the same shapes, and it all survives saving and
+// reopening. "Advanced" shows the text editor without the hidden graph data.
+// Nothing is requested from outside the extension; no CSP or page errors.
 // Run: npm run build && node scripts/mermaid-e2e.mjs [shots]
 import { chromium } from "playwright";
 import { resolve } from "node:path";
@@ -62,9 +63,9 @@ try {
   await nb.getByRole("button", { name: "Mermaid 圖表" }).click();
   const dialog = nb.getByRole("dialog", { name: "Mermaid 圖表" });
   await dialog.waitFor();
-  const code = dialog.getByRole("textbox", { name: "Mermaid 語法" });
-  const svg = dialog.locator(".mmdSvg svg");
-
+  const canvas = dialog.locator("svg.dgCanvas");
+  const result = dialog.locator(".dgResult .mmdSvg svg");
+  const nodes = canvas.locator("g.dgNode");
   const ready = () =>
     nb.waitForFunction(
       () => {
@@ -78,18 +79,61 @@ try {
       null,
       { timeout: 20000 },
     );
+  assert.equal(await nodes.count(), 3, "starts with start → step → end");
+  await result.filter({ hasText: "步驟" }).waitFor({ timeout: 20000 });
+  assert.equal(await dialog.locator("textarea").count(), 0, "no Mermaid text shown");
 
-  // A syntax error shows Mermaid's message and blocks inserting.
-  await ready();
-  await code.fill("flowchart TD\n  A --> ");
-  await dialog.locator(".mmdError").filter({ hasText: "Mermaid:" }).waitFor();
-  assert(await dialog.locator(".mmdPrimary").isDisabled());
+  // Drag "判斷" from the palette onto the canvas.
+  const box = await canvas.boundingBox();
+  const src = await dialog.locator('.dgShape[data-shape="diamond"]').boundingBox();
+  await nb.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await nb.mouse.down();
+  await nb.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.45, { steps: 8 });
+  await nb.mouse.up();
+  assert.equal(await nodes.count(), 4);
+  const diamond = nodes.last();
+  await dialog.getByRole("textbox", { name: "文字" }).fill("通過？");
+  await canvas.locator("g.dgNode text", { hasText: "通過？" }).waitFor();
 
-  // Insert a flowchart as a picture.
-  await code.fill("flowchart LR\n  甲[收件] --> 乙{分類}\n  乙 --> 丙[歸檔]");
-  await svg.filter({ hasText: "分類" }).waitFor();
+  // Connect "步驟" → "通過？" by dragging from the step's ● handle.
+  const step = nodes.filter({ hasText: "步驟" });
+  await step.hover();
+  const h = await step.locator(".dgHandle").boundingBox();
+  const d = await diamond.boundingBox();
+  await nb.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await nb.mouse.down();
+  await nb.mouse.move(d.x + d.width / 2, d.y + d.height / 2, { steps: 8 });
+  await nb.mouse.up();
+  assert.equal(await canvas.locator("g.dgEdge").count(), 3);
+  await dialog.getByRole("textbox", { name: "箭頭文字" }).fill("送審");
+
+  // Move the diamond by dragging it.
+  const before = await diamond.getAttribute("transform");
+  const d2 = await diamond.boundingBox();
+  await nb.mouse.move(d2.x + d2.width / 2, d2.y + d2.height / 2);
+  await nb.mouse.down();
+  await nb.mouse.move(d2.x + d2.width / 2 - 60, d2.y + d2.height / 2 + 40, { steps: 5 });
+  await nb.mouse.up();
+  assert.notEqual(await diamond.getAttribute("transform"), before, "moved");
+
+  // Tap "資料庫": added under the selected shape and joined to it.
+  await dialog.locator('.dgShape[data-shape="db"]').click();
+  assert.equal(await nodes.count(), 5);
+  assert.equal(await canvas.locator("g.dgEdge").count(), 4);
+  // Delete removes it with its arrow; undo brings it back; delete again.
+  await nb.keyboard.press("Delete");
+  assert.equal(await nodes.count(), 4);
+  assert.equal(await canvas.locator("g.dgEdge").count(), 3);
+  await dialog.getByRole("button", { name: "復原" }).click();
+  assert.equal(await nodes.count(), 5);
+  await nodes.last().click();
+  await dialog.getByRole("button", { name: "刪除" }).click();
+  assert.equal(await nodes.count(), 4);
+
+  await result.filter({ hasText: "通過？" }).filter({ hasText: "送審" }).waitFor({ timeout: 20000 });
   await ready();
-  if (shots) await nb.screenshot({ path: resolve(shots, "mermaid-dialog.png") });
+  assert.equal(await result.locator("foreignObject").count(), 0);
+  if (shots) await nb.screenshot({ path: resolve(shots, "diagram-builder.png") });
   await dialog.getByRole("button", { name: "插入圖表" }).click();
   await dialog.waitFor({ state: "detached" });
   const pic = editor.locator("img[data-veil-img]").first();
@@ -97,65 +141,46 @@ try {
   await nb.waitForFunction(
     () => document.querySelector(".nbEditor img[data-veil-img]")?.naturalWidth > 100,
   );
-  assert(+(await pic.getAttribute("width")) > 50);
+  assert.equal(await pic.getAttribute("data-veil-mode"), "free", "diagram floats");
+  const where = [await pic.getAttribute("data-veil-x"), await pic.getAttribute("data-veil-y")];
 
-  // Every template draws with SVG labels and becomes a picture.
-  await nb.getByRole("button", { name: "Mermaid 圖表" }).click();
-  const templates = await dialog.locator(".mmdTemplates button").evaluateAll(
-    (b) => b.map((x) => x.dataset.template),
+  // Tap the diagram: the editor opens with the same shapes.
+  const id1 = await pic.getAttribute("data-veil-img");
+  await pic.click();
+  await dialog.waitFor();
+  assert.equal(await dialog.locator(".mmdHead strong").textContent(), "編輯圖表");
+  assert.equal(await nodes.count(), 4);
+  await nodes.filter({ hasText: "通過？" }).click();
+  await dialog.getByRole("textbox", { name: "文字" }).fill("核准？");
+  await result.filter({ hasText: "核准？" }).waitFor({ timeout: 20000 });
+  await ready();
+  await dialog.getByRole("button", { name: "更新圖表" }).click();
+  await dialog.waitFor({ state: "detached" });
+  assert.notEqual(await pic.getAttribute("data-veil-img"), id1, "picture replaced");
+  assert.equal(await pic.getAttribute("data-veil-mode"), "free");
+  assert.deepEqual(
+    [await pic.getAttribute("data-veil-x"), await pic.getAttribute("data-veil-y")],
+    where,
+    "stays where it was",
   );
-  await nb.keyboard.press("Escape");
-  assert.equal(templates.length, 9);
-  for (const [n, t] of templates.entries()) {
-    await editor.click();
-    await nb.keyboard.press("Control+End");
-    await nb.getByRole("button", { name: "Mermaid 圖表" }).click();
-    await dialog.locator(`[data-template="${t}"]`).click();
-    await ready();
-    assert.equal(await svg.locator("foreignObject").count(), 0, `${t}: SVG labels`);
-    await dialog.getByRole("button", { name: "插入圖表" }).click();
-    await dialog.waitFor({ state: "detached" });
-    assert.equal(await nb.locator(".nbAlert").count(), 0, `${t}: no error`);
-    await nb.waitForFunction(
-      (k) => {
-        const all = document.querySelectorAll(".nbEditor img[data-veil-img]");
-        return all.length === k && [...all].every((i) => i.naturalWidth > 20);
-      },
-      n + 2,
-      { timeout: 20000 },
-    );
+  assert.equal(await editor.locator("img[data-veil-img]").count(), 1);
+  if (shots) {
+    await nb.keyboard.press("Escape");
+    await nb.screenshot({ path: resolve(shots, "diagram-note.png") });
   }
 
-  // Insert a template as ```mermaid text.
-  await editor.click();
-  await nb.keyboard.press("Control+End");
+  // Advanced: the text editor, without the hidden graph data.
   await nb.getByRole("button", { name: "Mermaid 圖表" }).click();
-  await dialog.locator('[data-template="pie"]').click();
-  await dialog.getByRole("button", { name: "插入語法" }).click();
+  await dialog.getByRole("button", { name: "進階：用語法編輯" }).click();
+  const code = dialog.getByRole("textbox", { name: "Mermaid 語法" });
+  await code.waitFor();
+  assert((await code.inputValue()).startsWith("flowchart"));
+  assert(!(await code.inputValue()).includes("veil-graph"));
+  await dialog.getByRole("button", { name: "關閉" }).click();
   await dialog.waitFor({ state: "detached" });
-  assert((await editor.textContent()).includes("```mermaid"));
-  assert((await editor.textContent()).includes("pie title"));
 
-  // Edit the picture again: the dialog opens with its Mermaid text.
-  const before = await pic.getAttribute("data-veil-img");
-  await pic.click();
-  await nb.getByRole("button", { name: "編輯圖表" }).click();
-  const edit = nb.getByRole("dialog", { name: "Mermaid 圖表" });
-  await edit.waitFor();
-  assert.equal(
-    await edit.getByRole("textbox").inputValue(),
-    "flowchart LR\n  甲[收件] --> 乙{分類}\n  乙 --> 丙[歸檔]",
-  );
-  await edit.getByRole("textbox").fill("flowchart LR\n  甲[收件] --> 乙{分類}\n  乙 --> 丁[刪除]");
-  await edit.locator(".mmdSvg svg").filter({ hasText: "刪除" }).waitFor();
-  await nb.waitForFunction(() => !document.querySelector(".mmdPrimary")?.disabled);
-  await edit.getByRole("button", { name: "更新圖表" }).click();
-  await edit.waitFor({ state: "detached" });
-  const after = await pic.getAttribute("data-veil-img");
-  assert.notEqual(after, before, "picture replaced");
-  assert.equal(await editor.locator("img[data-veil-img]").count(), templates.length + 1);
-
-  // Saved encrypted, and the diagram text comes back after reopening.
+  // Saved encrypted; after reopening, tapping the diagram opens its shapes.
+  await editor.click({ position: { x: 20, y: 20 } });
   await nb.keyboard.press("Control+s");
   await nb.locator(".nbSave.saved").waitFor({ timeout: 15000 });
   await nb.reload();
@@ -165,27 +190,20 @@ try {
   await nb.waitForFunction(
     () => document.querySelector(".nbEditor img[data-veil-img]")?.naturalWidth > 100,
   );
+  assert.equal(await again.getAttribute("data-veil-mode"), "free");
   await again.click();
-  await nb.getByRole("button", { name: "編輯圖表" }).click();
-  await nb.getByRole("dialog").waitFor();
-  assert((await nb.getByRole("dialog").getByRole("textbox").inputValue()).includes("丁[刪除]"));
+  await dialog.waitFor();
+  await canvas.locator("g.dgNode text", { hasText: "核准？" }).waitFor();
+  await canvas.locator("g.dgEdge text", { hasText: "送審" }).waitFor();
   await nb.keyboard.press("Escape");
-  await nb.getByRole("dialog").waitFor({ state: "detached" });
-
-  // The ```mermaid text block still draws in the Markdown preview.
-  await nb.getByRole("tab", { name: "檢視" }).click();
-  await nb.getByRole("button", { name: "Markdown 預覽" }).click();
-  await nb.locator(".mdPreview .mdMermaid.drawn svg").waitFor({ timeout: 20000 });
-  if (shots) {
-    await nb.getByRole("button", { name: "Markdown 預覽" }).click();
-    await nb.screenshot({ path: resolve(shots, "mermaid-note.png") });
-  }
+  await dialog.waitFor({ state: "detached" });
 
   assert.deepEqual(problems, [], "no CSP or page errors");
   assert.deepEqual(outside, [], "nothing requested outside the extension");
   console.log(
-    `PASS Mermaid tool: ${templates.length} templates draw with SVG labels, syntax error blocks insert, picture inserted, ` +
-      "text block inserted, picture edited and replaced, saved and reopened with its Mermaid text, Markdown preview draws, no outside requests, no CSP errors",
+    "PASS diagram tool: palette drag and tap, move, connect by handle, labels, delete and undo, Mermaid result without HTML labels, " +
+      "inserted as a free picture, tap reopens the same shapes, update keeps its place, advanced text hides graph data, " +
+      "saved and reopened, no outside requests, no CSP errors",
   );
 } finally {
   await context.close();
