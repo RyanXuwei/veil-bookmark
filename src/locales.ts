@@ -3912,6 +3912,12 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "ja": "画像を削除",
   "ko": "이미지 삭제"
  },
+ "改用浮框": {
+  "zh-CN": "改用浮框",
+  "en": "Switch to popup",
+  "ja": "ポップアップに切り替え",
+  "ko": "팝업으로 전환"
+ },
  "在側邊欄開啟": {
   "zh-CN": "在侧边栏打开",
   "en": "Open in side panel",
@@ -3923,30 +3929,6 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "Could not open the side panel. Update Chrome and try again.",
   "ja": "サイドパネルを開けませんでした。Chrome を更新してもう一度お試しください。",
   "ko": "사이드 패널을 열 수 없습니다. Chrome을 업데이트한 후 다시 시도하세요."
- },
- "點工具列圖示時": {
-  "zh-CN": "点工具列图标时",
-  "en": "When you click the toolbar icon",
-  "ja": "ツールバーのアイコンをクリックしたとき",
-  "ko": "툴바 아이콘을 클릭하면"
- },
- "開啟浮框": {
-  "zh-CN": "打开浮框",
-  "en": "Open the popup",
-  "ja": "ポップアップを開く",
-  "ko": "팝업 열기"
- },
- "開啟側邊欄": {
-  "zh-CN": "打开侧边栏",
-  "en": "Open the side panel",
-  "ja": "サイドパネルを開く",
-  "ko": "사이드 패널 열기"
- },
- "側邊欄可以邊瀏覽網頁邊使用，內容與浮框相同；無痕視窗一律使用浮框。": {
-  "zh-CN": "侧边栏可以边浏览网页边使用，内容与浮框相同；无痕窗口一律使用浮框。",
-  "en": "The side panel stays open while you browse and shows the same content as the popup. Incognito windows always use the popup.",
-  "ja": "サイドパネルはブラウジング中も開いたままで、ポップアップと同じ内容を表示します。シークレット ウィンドウでは常にポップアップを使います。",
-  "ko": "사이드 패널은 웹을 탐색하는 동안 열린 상태로 유지되며 팝업과 같은 내용을 보여 줍니다. 시크릿 창에서는 항상 팝업을 사용합니다."
  },
  "設定儲存失敗，請重試": {
   "zh-CN": "设置保存失败，请重试",

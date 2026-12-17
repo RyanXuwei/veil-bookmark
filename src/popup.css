@@ -802,7 +802,7 @@ html[data-surface="popup"] {
   margin: 2px 0 10px;
 }
 
-/* Header shortcut: open the same page in Chrome's side panel. */
+/* Header toggle: popup ⇄ Chrome's side panel (same page). */
 [data-surface="popup"] .headerRight .sidePanelButton {
   display: inline-flex;
   align-items: center;
