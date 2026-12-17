@@ -8,7 +8,11 @@ import { matchesPreview, PreviewCard } from "./preview-card";
 import {
   faviconSrc,
   fetchPreview,
+  localIcon,
   PREVIEW_ORIGINS,
+  readPageMeta,
+  thumbnail,
+  type PageMeta,
   type PreviewMode,
 } from "./page-preview";
 import "./gallery.css";
@@ -107,7 +111,16 @@ export function PreviewSettings() {
   );
 }
 
-type Fetching = { total: number; done: number; failed: number; stop: boolean };
+type Fetching = {
+  total: number;
+  done: number;
+  // Done with a picture / with only the title and description / not at all.
+  pictures: number;
+  failed: number;
+  stop: boolean;
+};
+// Cards are drawn a batch at a time; the next batch when the end is near.
+const BATCH = 60;
 
 export function GalleryPage({ rpc }: { rpc: Rpc }) {
   const params = new URLSearchParams(location.search);
@@ -119,6 +132,8 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
   const [images, setImages] = useState<Record<string, string>>({});
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [limit, setLimit] = useState(BATCH);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -242,6 +257,28 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
     [load],
   );
   useEffect(() => () => observer.disconnect(), [observer]);
+  // A new search, folder or order starts again from the first batch.
+  useEffect(() => setLimit(BATCH), [query, folder, sort]);
+  // The next batch when the end of the list comes near.
+  const more = useMemo(
+    () =>
+      new IntersectionObserver(
+        (items) => {
+          if (items.some((it) => it.isIntersecting))
+            setLimit((n) => n + BATCH);
+        },
+        { rootMargin: "800px 0px" },
+      ),
+    [],
+  );
+  useEffect(() => () => more.disconnect(), [more]);
+  const sentinel = useCallback(
+    (el: HTMLElement | null) => {
+      more.disconnect();
+      if (el) more.observe(el);
+    },
+    [more],
+  );
   const cardRef = (x: Entry) => (el: HTMLElement | null) => {
     if (el && x.preview?.image && !asked.current.has(x.id)) observer.observe(el);
   };
@@ -268,7 +305,13 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
       setError("需要允許讀取網站，才能下載書籤網頁的預覽");
       return;
     }
-    const state: Fetching = { total: list.length, done: 0, failed: 0, stop: false };
+    const state: Fetching = {
+      total: list.length,
+      done: 0,
+      pictures: 0,
+      failed: 0,
+      stop: false,
+    };
     job.current = state;
     setFetching({ ...state });
     const queue = [...list];
@@ -286,8 +329,15 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
         const x = queue.shift()!;
         try {
           const p = await fetchPreview(x.url);
-          batch.push({ id: x.id, preview: p });
-          if (p.image) got[x.id] = p.image;
+          // A site without a share picture keeps a screenshot taken before.
+          batch.push({
+            id: x.id,
+            preview: p.image || !x.preview?.image ? p : { ...p, image: x.preview.image },
+          });
+          if (p.image) {
+            got[x.id] = p.image;
+            state.pictures++;
+          }
           asked.current.add(x.id);
         } catch {
           state.failed++;
@@ -311,6 +361,81 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
   const missing = entries.filter(
     (x) => !x.preview?.image && !x.incognito && !isPrivate(x.folder),
   );
+  // Tried already: the site has no share picture.
+  const noPicture = missing.filter((x) => x.preview?.source === "fetch").length;
+
+  // Opens the page in a tab for a moment and takes a screenshot of it: for
+  // sites without a share picture, or that need the user signed in.
+  async function screenshot(x: Entry) {
+    const ok = await chrome.permissions
+      .request({ origins: PREVIEW_ORIGINS })
+      .catch(() => false);
+    if (!ok) {
+      setError("需要允許讀取網站，才能擷取網頁畫面");
+      return;
+    }
+    setError("");
+    setNotice(t("正在開啟網頁擷取畫面…"));
+    const self = await chrome.tabs.getCurrent();
+    let tab: chrome.tabs.Tab | undefined;
+    try {
+      tab = await chrome.tabs.create({
+        url: x.url,
+        active: true,
+        ...(self?.windowId !== undefined && { windowId: self.windowId }),
+      });
+      for (let i = 0; i < 150; i++) {
+        const now = await chrome.tabs.get(tab.id!);
+        if (now.status === "complete") break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      // Let pictures and fonts settle.
+      await new Promise((r) => setTimeout(r, 1500));
+      const shot = await chrome.tabs.captureVisibleTab(tab.windowId, {
+        format: "jpeg",
+        quality: 85,
+      });
+      let meta: PageMeta = {};
+      try {
+        const [r] = await chrome.scripting.executeScript({
+          target: { tabId: tab.id! },
+          func: readPageMeta as () => PageMeta,
+        });
+        meta = (r?.result as PageMeta) || {};
+      } catch {}
+      const image = await thumbnail(await (await fetch(shot)).blob(), "top");
+      const p = x.preview;
+      await setPreview([
+        {
+          id: x.id,
+          preview: {
+            title: meta.title || p?.title,
+            description: meta.description || p?.description,
+            site: meta.site || p?.site,
+            icon: (await localIcon(x.url)) || p?.icon,
+            image,
+            source: "page",
+            at: Date.now(),
+          },
+        },
+      ]);
+      asked.current.add(x.id);
+      setImages((m) => ({ ...m, [x.id]: image }));
+      setNotice(t("已擷取「{title}」的畫面縮圖。", { title: x.title }));
+    } catch (e) {
+      setNotice("");
+      setError(
+        t("無法擷取這個網頁的畫面：{reason}", {
+          reason: tError((e as Error).message),
+        }),
+      );
+    } finally {
+      if (tab?.id !== undefined) await chrome.tabs.remove(tab.id).catch(() => {});
+      if (self?.id !== undefined)
+        await chrome.tabs.update(self.id, { active: true }).catch(() => {});
+      await refresh().catch(() => {});
+    }
+  }
 
   if (!status) return <div className="pvLoading">{t("正在讀取…")}</div>;
   if (!status.unlocked)
@@ -422,10 +547,14 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
                   done: fetching.done,
                   total: fetching.total,
                 })
-              : t("已完成：{ok} 個成功，{failed} 個無法取得", {
-                  ok: fetching.done - fetching.failed,
-                  failed: fetching.failed,
-                })}
+              : t(
+                  "已完成：{pictures} 個有縮圖，{text} 個網站沒有提供分享圖（只更新標題與描述），{failed} 個無法連線",
+                  {
+                    pictures: fetching.pictures,
+                    text: fetching.done - fetching.failed - fetching.pictures,
+                    failed: fetching.failed,
+                  },
+                )}
           </span>
           <progress max={fetching.total} value={fetching.done} />
           {job.current ? (
@@ -460,10 +589,21 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
           <div className="pvBar">
             <span>
               {t("{count} 個書籤還沒有預覽圖。", { count: missing.length })}
+              {noPicture > 0 &&
+                " " +
+                  t(
+                    "其中 {count} 個網站沒有提供分享圖，可在卡片的「⋯」選單用「開啟網頁擷取畫面」。",
+                    { count: noPicture },
+                  )}
             </span>
             <button onClick={() => setAsking(true)}>{t("補抓預覽…")}</button>
           </div>
         )
+      )}
+      {notice && (
+        <p className="pvNotice" role="status">
+          {notice}
+        </p>
       )}
       {error && (
         <p className="pvError" role="alert">
@@ -477,7 +617,7 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
             : t("{count} 個私人書籤", { count: shown.length })}
         </div>
         <div className="pvGrid">
-          {shown.map((x) => (
+          {shown.slice(0, limit).map((x) => (
             <PreviewCard
               key={x.id}
               x={x}
@@ -498,6 +638,16 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
                   >
                     {t("從網站更新預覽")}
                   </button>
+                  {!x.incognito && !isPrivate(x.folder) && (
+                    <button
+                      onClick={() => {
+                        setMenu(null);
+                        void screenshot(x);
+                      }}
+                    >
+                      {t("開啟網頁擷取畫面")}
+                    </button>
+                  )}
                   {x.preview && (
                     <button
                       onClick={() => {
@@ -522,6 +672,13 @@ export function GalleryPage({ rpc }: { rpc: Rpc }) {
             </PreviewCard>
           ))}
         </div>
+        {shown.length > limit && (
+          <div className="pvMoreCards" key={limit} ref={sentinel}>
+            <button onClick={() => setLimit((n) => n + BATCH)}>
+              {t("載入更多（還有 {count} 個）", { count: shown.length - limit })}
+            </button>
+          </div>
+        )}
         {!shown.length && (
           <div className="pvEmpty">
             <p>{query ? t("沒有符合的書籤") : t("還沒有私人書籤")}</p>

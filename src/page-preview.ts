@@ -14,7 +14,9 @@
 import { b64, cleanPreview, type EntryPreview } from "./crypto";
 
 export type PreviewMode = "off" | "page" | "image";
-export const PREVIEW_ORIGINS = ["http://*/*", "https://*/*"];
+// <all_urls>: downloads ("Fetch previews") and screenshots of a page opened
+// from the card view (captureVisibleTab needs it).
+export const PREVIEW_ORIGINS = ["<all_urls>"];
 const W = 400,
   H = 225;
 
@@ -36,6 +38,9 @@ export type PageMeta = {
   description?: string;
   site?: string;
   image?: string;
+  // Every picture worth trying, best first (share images, then pictures in
+  // the page itself).
+  images?: string[];
 };
 /** Reads the page's own title, description and share picture. Runs inside
  *  the page (chrome.scripting) with no arguments, or on a parsed document. */
@@ -63,6 +68,75 @@ export function readPageMeta(doc?: Document, base?: string): PageMeta {
     }
   };
   const cut = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, n);
+  const found: string[] = [];
+  const add = (v: unknown) => {
+    const u = typeof v === "string" ? abs(v.trim()) : "";
+    if (u && !found.includes(u) && found.length < 8) found.push(u);
+  };
+  for (const s of [
+    'meta[property="og:image:secure_url"]',
+    'meta[property="og:image"]',
+    'meta[name="og:image"]',
+    'meta[property="og:image:url"]',
+    'meta[name="twitter:image"]',
+    'meta[name="twitter:image:src"]',
+    'meta[property="twitter:image"]',
+    'meta[itemprop="image"]',
+    'link[rel="image_src"]',
+  ])
+    d.querySelectorAll(s).forEach((el) =>
+      add(el.getAttribute("content") || el.getAttribute("href")),
+    );
+  // Structured data ("image" of the page's main item).
+  d.querySelectorAll('script[type="application/ld+json"]').forEach((el) => {
+    try {
+      const walk = (x: any, depth: number): void => {
+        if (!x || depth > 4) return;
+        if (Array.isArray(x)) return x.slice(0, 5).forEach((y) => walk(y, depth + 1));
+        if (typeof x !== "object") return;
+        const img = x.image || x.thumbnailUrl;
+        if (typeof img === "string") add(img);
+        else if (Array.isArray(img)) img.slice(0, 2).forEach((y: any) => add(y?.url || y));
+        else if (img?.url) add(img.url);
+        if (x["@graph"]) walk(x["@graph"], depth + 1);
+      };
+      walk(JSON.parse(el.textContent || ""), 0);
+    } catch {}
+  });
+  // YouTube videos: the video's own thumbnail.
+  try {
+    const u = new URL(at);
+    const host = u.hostname.replace(/^(www|m|music)\./, "");
+    const id =
+      host === "youtu.be"
+        ? u.pathname.slice(1)
+        : host === "youtube.com"
+          ? u.searchParams.get("v") ||
+            u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/)?.[1] ||
+            ""
+          : "";
+    if (/^[\w-]{6,20}$/.test(id)) add(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
+  } catch {}
+  // Large pictures in the page itself, as a last resort.
+  const imgs = d.querySelectorAll(
+    "article img, main img, [role=main] img, body img",
+  );
+  let seen = 0;
+  for (const el of Array.from(imgs)) {
+    if (seen++ > 40 || found.length >= 8) break;
+    const src =
+      el.getAttribute("src") ||
+      el.getAttribute("data-src") ||
+      el.getAttribute("data-lazy-src") ||
+      "";
+    const w = Number(el.getAttribute("width") || 0),
+      h = Number(el.getAttribute("height") || 0);
+    if (!src || src.startsWith("data:") || /\.svg(\?|$)/i.test(src)) continue;
+    if (/logo|icon|sprite|avatar|emoji|pixel|spacer|badge|1x1/i.test(src)) continue;
+    if ((w && w < 200) || (h && h < 100)) continue;
+    add(src);
+  }
+  const images = found;
   return {
     title: cut(
       pick('meta[property="og:title"]', 'meta[name="twitter:title"]') ||
@@ -82,16 +156,8 @@ export function readPageMeta(doc?: Document, base?: string): PageMeta {
       pick('meta[property="og:site_name"]', 'meta[name="application-name"]'),
       100,
     ),
-    image: abs(
-      pick(
-        'meta[property="og:image:secure_url"]',
-        'meta[property="og:image"]',
-        'meta[name="og:image"]',
-        'meta[name="twitter:image"]',
-        'meta[name="twitter:image:src"]',
-        'link[rel="image_src"]',
-      ),
-    ),
+    image: images[0] || "",
+    images,
   };
 }
 
@@ -105,7 +171,8 @@ export async function thumbnail(
 ): Promise<string> {
   const bmp = await createImageBitmap(blob);
   try {
-    if (bmp.width < 16 || bmp.height < 16) throw Error("too small");
+    // Icons and tracking pixels are not pictures of the page.
+    if (bmp.width < 120 || bmp.height < 60) throw Error("too small");
     const scale = Math.max(W / bmp.width, H / bmp.height);
     const sw = W / scale,
       sh = H / scale;
@@ -125,7 +192,13 @@ export async function thumbnail(
     bmp.close();
   }
 }
-async function limitedFetch(url: string, accept: RegExp, max: number) {
+async function limitedFetch(
+  url: string,
+  accept: RegExp,
+  max: number,
+  // Stop early once this appears (checked on the text read so far).
+  enough?: RegExp,
+) {
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 6000);
   try {
@@ -149,6 +222,11 @@ async function limitedFetch(url: string, accept: RegExp, max: number) {
         if (done) break;
         parts.push(value);
         size += value.length;
+        if (
+          enough &&
+          enough.test(new TextDecoder("latin1").decode(value.subarray(-Math.min(value.length, 200_000))))
+        )
+          break;
       }
     } finally {
       await reader.cancel().catch(() => {});
@@ -162,6 +240,14 @@ async function limitedFetch(url: string, accept: RegExp, max: number) {
 export async function pictureFrom(url: string) {
   const { blob } = await limitedFetch(url, /^image\/(?!svg)/i, 6_000_000);
   return thumbnail(blob, "center");
+}
+/** The first of the pictures that downloads and is big enough. */
+export async function firstPicture(urls: string[] = []) {
+  for (const u of urls.slice(0, 5))
+    try {
+      return await pictureFrom(u);
+    } catch {}
+  return undefined;
 }
 /** The site icon from Chrome's own icon cache ("favicon" permission): no
  *  request leaves the computer. */
@@ -209,8 +295,7 @@ export async function capturePreview(
     meta = (r?.result as PageMeta) || {};
   } catch {}
   let image: string | undefined;
-  if (mode === "image" && meta.image)
-    image = await pictureFrom(meta.image).catch(() => undefined);
+  if (mode === "image") image = await firstPicture(meta.images);
   if (!image && tab.active)
     try {
       const shot = await chrome.tabs.captureVisibleTab(tab.windowId, {
@@ -233,10 +318,12 @@ export async function capturePreview(
 /** Downloads a bookmarked page and builds its preview (preview page only:
  *  needs DOMParser and, for most sites, the optional all-sites access). */
 export async function fetchPreview(url: string): Promise<EntryPreview> {
+  // Large pages (YouTube) put their share tags after big scripts.
   const { blob, type } = await limitedFetch(
     url,
     /text\/html|application\/xhtml\+xml/i,
-    1_000_000,
+    4_000_000,
+    /<\/head\s*>/i,
   );
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let charset = type.match(/charset\s*=\s*["']?([^;\s"']+)/i)?.[1] || "";
@@ -252,9 +339,7 @@ export async function fetchPreview(url: string): Promise<EntryPreview> {
   }
   const doc = new DOMParser().parseFromString(text, "text/html");
   const meta = readPageMeta(doc, url);
-  const image = meta.image
-    ? await pictureFrom(meta.image).catch(() => undefined)
-    : undefined;
+  const image = await firstPicture(meta.images);
   const p = cleanPreview({
     ...meta,
     image,

@@ -3912,12 +3912,6 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "ja": "画像を削除",
   "ko": "이미지 삭제"
  },
- "改用浮框": {
-  "zh-CN": "改用浮框",
-  "en": "Switch to popup",
-  "ja": "ポップアップに切り替え",
-  "ko": "팝업으로 전환"
- },
  "在側邊欄開啟": {
   "zh-CN": "在侧边栏打开",
   "en": "Open in side panel",
@@ -3929,6 +3923,30 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "Could not open the side panel. Update Chrome and try again.",
   "ja": "サイドパネルを開けませんでした。Chrome を更新してもう一度お試しください。",
   "ko": "사이드 패널을 열 수 없습니다. Chrome을 업데이트한 후 다시 시도하세요."
+ },
+ "點工具列圖示時": {
+  "zh-CN": "点工具列图标时",
+  "en": "When you click the toolbar icon",
+  "ja": "ツールバーのアイコンをクリックしたとき",
+  "ko": "툴바 아이콘을 클릭하면"
+ },
+ "開啟浮框": {
+  "zh-CN": "打开浮框",
+  "en": "Open the popup",
+  "ja": "ポップアップを開く",
+  "ko": "팝업 열기"
+ },
+ "開啟側邊欄": {
+  "zh-CN": "打开侧边栏",
+  "en": "Open the side panel",
+  "ja": "サイドパネルを開く",
+  "ko": "사이드 패널 열기"
+ },
+ "側邊欄可以邊瀏覽網頁邊使用，內容與浮框相同；無痕視窗一律使用浮框。": {
+  "zh-CN": "侧边栏可以边浏览网页边使用，内容与浮框相同；无痕窗口一律使用浮框。",
+  "en": "The side panel stays open while you browse and shows the same content as the popup. Incognito windows always use the popup.",
+  "ja": "サイドパネルはブラウジング中も開いたままで、ポップアップと同じ内容を表示します。シークレット ウィンドウでは常にポップアップを使います。",
+  "ko": "사이드 패널은 웹을 탐색하는 동안 열린 상태로 유지되며 팝업과 같은 내용을 보여 줍니다. 시크릿 창에서는 항상 팝업을 사용합니다."
  },
  "設定儲存失敗，請重試": {
   "zh-CN": "设置保存失败，请重试",
@@ -4079,6 +4097,12 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "Keep scrolling up to go back to page {page}",
   "ja": "さらに上へスクロールすると {page} ページ目に戻る",
   "ko": "계속 위로 스크롤하면 {page}페이지로 돌아가기"
+ },
+ "目前資料夾：{folder}": {
+  "zh-CN": "目前文件夹：{folder}",
+  "en": "In folder: {folder}",
+  "ja": "現在のフォルダー：{folder}",
+  "ko": "현재 폴더: {folder}"
  },
  "回最上層": {
   "zh-CN": "回最上层",
@@ -4541,5 +4565,59 @@ export const LOCALES: Record<string, Record<"zh-CN" | "en" | "ja" | "ko", string
   "en": "Card view",
   "ja": "カード表示",
   "ko": "카드 보기"
+ },
+ "需要允許讀取網站，才能擷取網頁畫面": {
+  "zh-CN": "需要允许读取网站，才能截取网页画面",
+  "en": "Allow access to sites to take a screenshot of the page.",
+  "ja": "ページの画面を取得するには、サイトへのアクセスを許可してください。",
+  "ko": "페이지 화면을 캡처하려면 사이트 접근을 허용하세요."
+ },
+ "正在開啟網頁擷取畫面…": {
+  "zh-CN": "正在打开网页截取画面…",
+  "en": "Opening the page to take a screenshot…",
+  "ja": "ページを開いて画面を取得しています…",
+  "ko": "페이지를 열어 화면을 캡처하는 중…"
+ },
+ "已擷取「{title}」的畫面縮圖。": {
+  "zh-CN": "已截取「{title}」的画面缩略图。",
+  "en": "Took a screenshot thumbnail of \"{title}\".",
+  "ja": "「{title}」の画面サムネイルを取得しました。",
+  "ko": "\"{title}\"의 화면 썸네일을 캡처했습니다."
+ },
+ "無法擷取這個網頁的畫面：{reason}": {
+  "zh-CN": "无法截取这个网页的画面：{reason}",
+  "en": "Couldn't take a screenshot of this page: {reason}",
+  "ja": "このページの画面を取得できませんでした：{reason}",
+  "ko": "이 페이지 화면을 캡처할 수 없습니다: {reason}"
+ },
+ "已完成：{pictures} 個有縮圖，{text} 個網站沒有提供分享圖（只更新標題與描述），{failed} 個無法連線": {
+  "zh-CN": "已完成：{pictures} 个有缩略图，{text} 个网站没有提供分享图（只更新标题与描述），{failed} 个无法连接",
+  "en": "Done: {pictures} with a picture, {text} sites offer no share image (title and description only), {failed} could not be reached",
+  "ja": "完了：サムネイルあり {pictures} 件、共有画像のないサイト {text} 件（タイトルと説明のみ更新）、接続できず {failed} 件",
+  "ko": "완료: 썸네일 있음 {pictures}개, 공유 이미지가 없는 사이트 {text}개(제목과 설명만 업데이트), 연결 실패 {failed}개"
+ },
+ "其中 {count} 個網站沒有提供分享圖，可在卡片的「⋯」選單用「開啟網頁擷取畫面」。": {
+  "zh-CN": "其中 {count} 个网站没有提供分享图，可在卡片的「⋯」菜单用「打开网页截取画面」。",
+  "en": "{count} of these sites offer no share image; use \"Open page for a screenshot\" in the card's ⋯ menu.",
+  "ja": "そのうち {count} 件は共有画像のないサイトです。カードの「⋯」メニューの「ページを開いて画面を取得」を使えます。",
+  "ko": "그중 {count}개 사이트는 공유 이미지가 없습니다. 카드의 \"⋯\" 메뉴에서 \"페이지를 열어 화면 캡처\"를 사용하세요."
+ },
+ "開啟網頁擷取畫面": {
+  "zh-CN": "打开网页截取画面",
+  "en": "Open page for a screenshot",
+  "ja": "ページを開いて画面を取得",
+  "ko": "페이지를 열어 화면 캡처"
+ },
+ "載入更多（還有 {count} 個）": {
+  "zh-CN": "加载更多（还有 {count} 个）",
+  "en": "Load more ({count} left)",
+  "ja": "さらに表示（残り {count} 件）",
+  "ko": "더 보기({count}개 남음)"
+ },
+ "改用浮框": {
+  "zh-CN": "改用浮框",
+  "en": "Use the popup instead",
+  "ja": "ポップアップに切り替え",
+  "ko": "팝업으로 전환"
  }
 };
