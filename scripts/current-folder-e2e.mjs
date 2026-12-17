@@ -41,7 +41,11 @@ try {
   await rpc("UPSERT", { entry: { title: "B", url: "https://b.example", folder: "Work/Sub" } });
   await rpc("UPSERT", { entry: { title: "C", url: "https://c.example" } });
   await page.reload();
-  let bar = page.locator(".currentFolder");
+  let top = page.getByRole("button", { name: "回最上層" });
+  const current = (name) =>
+    page.locator(`.quickFolder.current > summary strong:text-is("${name}")`).waitFor();
+  // No "目前資料夾：" text bar any more (1.27.0): the highlight is enough.
+  const noBar = async () => assert.equal(await page.locator(".currentFolder").count(), 0);
   const summary = (name) =>
     page.locator(`.quickFolder > summary:has(strong:text-is("${name}"))`);
   const folderField = page.getByLabel("資料夾", { exact: true });
@@ -53,15 +57,17 @@ try {
   }
 
   // Top level: as before.
-  assert.equal(await bar.count(), 0);
+  assert.equal(await top.count(), 0);
   assert.equal(await manualFolder(), "");
 
   // Into Work, then Work/Sub.
   await summary("Work").click();
-  await bar.getByText("目前資料夾：Work").waitFor();
+  await current("Work");
+  await noBar();
   assert.equal(await manualFolder(), "Work");
   await summary("Sub").click();
-  await bar.getByText("目前資料夾：Work › Sub").waitFor();
+  await current("Sub");
+  await noBar();
   assert.ok(await page.locator(".quickFolder.current > summary strong:text-is('Sub')").count());
   assert.equal(await manualFolder(), "Work/Sub");
 
@@ -86,7 +92,8 @@ try {
 
   // The next popup opens in the same folder.
   await page.reload();
-  await bar.getByText("目前資料夾：Work › Sub").waitFor();
+  await current("Sub");
+  await noBar();
   assert.equal(await manualFolder(), "Work/Sub");
 
   // Renaming a folder above keeps the current folder with it.
@@ -94,16 +101,18 @@ try {
   await page.getByRole("button", { name: "重新命名" }).click();
   await page.locator(".nameForm.inline input").fill("Job");
   await page.locator(".nameForm.inline").getByRole("button", { name: "儲存" }).click();
-  await bar.getByText("目前資料夾：Job › Sub").waitFor();
+  await current("Sub");
+  await noBar();
   await page.waitForTimeout(300);
   assert.equal(await manualFolder(), "Job/Sub");
 
   // Closing a folder goes up one level; 回最上層 goes to the top.
   await summary("Sub").click();
-  await bar.getByText("目前資料夾：Job").waitFor();
+  await current("Job");
+  await noBar();
   assert.equal(await manualFolder(), "Job");
-  await bar.getByRole("button", { name: "回最上層" }).click();
-  assert.equal(await bar.count(), 0);
+  await top.click();
+  assert.equal(await top.count(), 0);
   assert.equal(await manualFolder(), "");
   await page.getByRole("button", { name: "新增資料夾" }).click();
   await page.getByPlaceholder("資料夾名稱").fill("Top");
@@ -114,7 +123,8 @@ try {
 
   // Locking forgets the current folder.
   await summary("Job").click();
-  await bar.getByText("目前資料夾：Job").waitFor();
+  await current("Job");
+  await noBar();
   await rpc("LOCK");
   const kept = await page.evaluate(() => chrome.storage.session.get("currentFolder"));
   assert.equal(kept.currentFolder, undefined);
@@ -122,7 +132,7 @@ try {
   await page.locator("input[type=password]").fill("1234");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "手動新增書籤" }).waitFor();
-  assert.equal(await bar.count(), 0);
+  assert.equal(await top.count(), 0);
   assert.equal(await manualFolder(), "");
 
   // Notes: 新增記事 inside a note folder opens the notebook with that folder,
@@ -131,7 +141,8 @@ try {
   await page.reload();
   await page.getByRole("tab", { name: "記事本" }).click();
   await summary("Diary").click();
-  await bar.getByText("目前資料夾：Diary").waitFor();
+  await current("Diary");
+  await noBar();
   const [nb] = await Promise.all([
     context.waitForEvent("page"),
     page.getByRole("button", { name: "＋ 新增記事" }).click(),
@@ -151,7 +162,7 @@ try {
   page = await context.newPage();
   await page.setViewportSize({ width: 380, height: 640 });
   await page.goto(`${base}?popup`);
-  bar = page.locator(".currentFolder");
+  top = page.getByRole("button", { name: "回最上層" });
   await page.waitForFunction(async () => {
     const r = await chrome.runtime.sendMessage({ type: "LIST" });
     return r.data.memos.some((m) => m.title === "Fresh");
@@ -160,7 +171,8 @@ try {
   assert.equal(v.memos.find((m) => m.title === "Fresh").folder, "Diary");
   // The new popup is still in Diary.
   await page.getByRole("tab", { name: "記事本" }).click();
-  await bar.getByText("目前資料夾：Diary").waitFor();
+  await current("Diary");
+  await noBar();
   // A note folder button makes a subfolder of the current note folder.
   await page.getByRole("button", { name: "新增資料夾" }).click();
   await page.getByPlaceholder("子資料夾名稱").fill("2026");
@@ -170,7 +182,7 @@ try {
   assert.ok(v.folders.some((f) => f.kind === "memo" && f.name === "Diary/2026" && !f.deleted));
   // Bookmarks kept their own current folder (top level).
   await page.getByRole("tab", { name: "書籤" }).click();
-  assert.equal(await bar.count(), 0);
+  assert.equal(await top.count(), 0);
   console.log("current-folder e2e passed");
 } finally {
   await context.close();

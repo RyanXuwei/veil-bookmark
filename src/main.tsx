@@ -1,5 +1,5 @@
 import {
-  CurrentFolderBar,
+  TopFolderButton,
   FolderPlusIcon,
   FolderTree,
   folderNames,
@@ -1125,6 +1125,12 @@ function App() {
                 >
                   {t("手動新增")}
                 </button>
+                {!query && (
+                  <TopFolderButton
+                    folder={hereEntry}
+                    onTop={() => goTo("entry", "")}
+                  />
+                )}
                 <button
                   className="quickGallery"
                   title={t("以卡片瀏覽所有書籤（全頁）")}
@@ -1142,12 +1148,6 @@ function App() {
                   <FolderPlusIcon />
                 </button>
               </div>
-              {!query && (
-                <CurrentFolderBar
-                  folder={hereEntry}
-                  onTop={() => goTo("entry", "")}
-                />
-              )}
               <div className="quickList" aria-label={t("私人書籤清單")}>
                 {query ? (
                   <>

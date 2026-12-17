@@ -548,8 +548,11 @@ export function FolderTree<T extends Orderable>({
   );
 }
 
-/** Where new items go: "📂 Work › Projects", with a way back to the top. */
-export function CurrentFolderBar({
+/**
+ * Inside a folder (where new items go), a small icon button back to the top
+ * level. The folder itself is already highlighted in the tree, so no text bar.
+ */
+export function TopFolderButton({
   folder,
   onTop,
 }: {
@@ -557,17 +560,29 @@ export function CurrentFolderBar({
   onTop: () => void;
 }) {
   if (!folder) return null;
+  const where = pathLabel(folder).replace(PRIVATE_FOLDER, t(PRIVATE_FOLDER));
   return (
-    <div className="currentFolder" role="status">
-      <span title={pathLabel(folder)}>
-        {t("目前資料夾：{folder}", {
-          folder: pathLabel(folder).replace(PRIVATE_FOLDER, t(PRIVATE_FOLDER)),
-        })}
-      </span>
-      <button type="button" onClick={onTop}>
-        {t("回最上層")}
-      </button>
-    </div>
+    <button
+      type="button"
+      className="quickTop"
+      title={`${t("回最上層")} · ${where}`}
+      aria-label={t("回最上層")}
+      onClick={onTop}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 4h14M12 20V9M7 14l5-5 5 5" />
+      </svg>
+    </button>
   );
 }
 
